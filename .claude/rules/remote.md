@@ -21,4 +21,7 @@ paths:
   a watch-only device is refused. A new such thing is added to that list.
 - The page reads its token from storage at each connection. The computer replaces it daily, and a replaced token shown
   again removes the device.
+- `src-tauri/tests/remote.rs` plays a device against a `maestro --remote` of the build, with a config of its own beside
+  the debug program. What a device can newly do, or is newly refused, gets its lines there. It sends what changes
+  something (`say`, `dark`, `new`) only as a device that may only watch, and never asks for the screens as one allowed them.
 - A test may move the real pointer a few pixels and press F24. It never clicks and never types: somebody is at the machine.
