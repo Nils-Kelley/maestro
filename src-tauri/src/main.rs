@@ -668,11 +668,18 @@ fn read_skill(scope: String, name: String, cur: State<Cur>, window: tauri::Webvi
     let p = project(&cur, &window)?;
     Ok(rd(&skill_dir(&p, &scope)?.join(slug(&name)?).join("SKILL.md")))
 }
+/// A file is saved only if it still reads as it did when it was opened (`was`): a session may have written it since, and
+/// what it wrote is not to be lost under what was being typed here.
+fn unchanged(now: &str, was: &str) -> Result<(), String> {
+    if now == was { Ok(()) } else { Err("the file changed since you opened it (a session may have written it): copy what you typed, reopen it and save again".into()) }
+}
+/// Replace a skill's SKILL.md. It must still read `was`, as `read_skill` gave it.
 #[tauri::command]
-fn save_skill(scope: String, name: String, text: String, cur: State<Cur>, window: tauri::WebviewWindow) -> Result<(), String> {
+fn save_skill(scope: String, name: String, was: String, text: String, cur: State<Cur>, window: tauri::WebviewWindow) -> Result<(), String> {
     let p = project(&cur, &window)?;
     let file = skill_dir(&p, &scope)?.join(slug(&name)?).join("SKILL.md");
     if !file.exists() { return Err(format!("no skill named {name}")); }
+    unchanged(&rd(&file), &was)?;
     if !text.starts_with("---") { return Err("a skill starts with its --- header (name and description): keep it".into()); }
     keep_copy(&p.claude_home.join("backups"), "skills-ui", &file);
     fs::write(&file, text).map_err(|e| e.to_string())
@@ -734,11 +741,13 @@ fn read_memory(f: String, cur: State<Cur>, window: tauri::WebviewWindow) -> Resu
     Ok(rd(&p.memory.join(safe(&f)?)))
 }
 
+/// Replace a memory file. It must still read `was`, as `read_memory` gave it.
 #[tauri::command]
-fn save_memory(f: String, text: String, cur: State<Cur>, window: tauri::WebviewWindow) -> Result<(), String> {
+fn save_memory(f: String, was: String, text: String, cur: State<Cur>, window: tauri::WebviewWindow) -> Result<(), String> {
     let p = project(&cur, &window)?;
     let file = p.memory.join(safe(&f)?);
     if !file.exists() { return Err(format!("no memory named {f}")); }
+    unchanged(&rd(&file), &was)?;
     if !text.starts_with("---") { return Err("a memory starts with its --- header: keep it".into()); }
     backup(&p.root, "memory", &file);
     fs::write(&file, text).map_err(|e| e.to_string())
@@ -4331,6 +4340,15 @@ fn main() {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn a_file_that_changed_since_it_was_opened_is_not_saved_over() {
+        assert!(unchanged("---\nname: a\n---\nbody\n", "---\nname: a\n---\nbody\n").is_ok());
+        // a session added a line while the editor was open
+        let e = unchanged("---\nname: a\n---\nbody\nmore\n", "---\nname: a\n---\nbody\n").unwrap_err();
+        assert!(e.contains("changed since you opened it"));
+        // even a line ending is a change: what is compared is what was read
+        assert!(unchanged("a\r\n", "a\n").is_err());
+    }
     #[test]
     fn rules_round_trip_is_byte_exact() {
         let raw = "---\npaths:\n  - \"src/**\"\n---\n\n# Title\n\nIntro.\n\n## One\nSection intro.\n- **A law** with words\n  check: foo — bar on: src/**\n- second law\n\n## Two\n- third\n";

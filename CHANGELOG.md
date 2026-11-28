@@ -28,6 +28,8 @@ Notable changes, newest first. The format follows [Keep a Changelog](https://kee
   the black. A key or a click at the computer itself still brings the screens back. (Windows.)
 
 ### Fixed
+- Saving a memory or a skill in the window no longer writes over what a session put in the file while it was open: the save
+  is refused, and says to reopen it. (Rules were already saved this way.)
 - On Windows, a quick click on the top bar no longer stops the window from being dragged until the app is started again.
 
 ### Security

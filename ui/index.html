@@ -971,7 +971,7 @@ async function startEdit() {
 async function save() {
   if (!editing || !editing.it) return; const { it, was } = editing; const text = $('#ed').value;
   try {
-    if (it.kind === 'memory') await invoke('save_memory', { f: it.m.f, text }); else if (it.kind === 'skill') await invoke('save_skill', { scope: it.sk.scope, name: it.sk.name, text }); else await invoke('save_law', { f: it.ref.f, s: it.ref.s, i: it.ref.i, was, text });
+    if (it.kind === 'memory') await invoke('save_memory', { f: it.m.f, was, text }); else if (it.kind === 'skill') await invoke('save_skill', { scope: it.sk.scope, name: it.sk.name, was, text }); else await invoke('save_law', { f: it.ref.f, s: it.ref.s, i: it.ref.i, was, text });
     const keep = keyOf(it); editing = null; await reload(); const again = hits.findIndex((h) => keyOf(h) === keep); sel = again < 0 ? 0 : again; drawList(); say('Saved', 'ok'); $('#q').focus();
   } catch (e) { say(String(e), 'bad'); }
 }
