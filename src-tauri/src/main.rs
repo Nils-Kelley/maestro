@@ -4434,8 +4434,11 @@ fn board_files() {
         if text.is_empty() { if file.exists() { let _ = fs::remove_file(&file); } }
         else if rd(&file) != text { let _ = fs::write(&file, text); }
     };
+    // (with the board off nothing is said to any session: a session that still has the hooks finds no file to hand on)
+    let on = board_on();
     for k in &keys {
         let (Some(name), Some(dir), project) = (k["name"].as_str(), k["dir"].as_str(), k["project"].as_str().unwrap_or("")) else { continue };
+        if !on { for kind in ["unread", "claims"] { put(Path::new(dir).join(format!("{name}.{kind}")), String::new()); } continue; }
         let waiting = board_unread(&entries, name, project, k["read"].as_u64().unwrap_or(0), false);
         let yours = waiting.iter().filter(|e| e["from"] == "you").count();
         let line = if waiting.is_empty() { String::new() } else { json!(format!("The board has {} unread message{} for this session{}. Call the board's read tool to see {}.", waiting.len(), if waiting.len() == 1 { "" } else { "s" }, if yours > 0 { format!(" ({yours} from the user)") } else { String::new() }, if waiting.len() == 1 { "it" } else { "them" })).to_string() + "\n" };
@@ -4574,6 +4577,8 @@ fn board_start() {
     std::thread::spawn(|| loop {
         std::thread::sleep(std::time::Duration::from_secs(5));
         if !BOARD_DOOR.load(Ordering::SeqCst) { continue; }
+        // turned off in the config itself and not in the window: the door closes all the same, and nothing is left to say
+        if !board_on() { BOARD_DOOR.store(false, Ordering::SeqCst); board_files(); continue; }
         let was = BOARD.lock().map(|b| (b.entries.len(), b.broken.clone())).unwrap_or_default();
         let _ = board_with(|_, _, _| Ok(()));
         if BOARD.lock().map(|b| (b.entries.len(), b.broken.clone())).unwrap_or_default() != was { board_after(); } else { board_files(); }
@@ -4582,7 +4587,7 @@ fn board_start() {
 /// Ask the door of the Maestro that runs here. No answer means no Maestro: a session goes on without the board.
 fn board_call(m: &Value) -> Value {
     use std::io::{BufRead, Write};
-    let closed = || json!({ "ok": false, "text": "The board is closed: Maestro is not running on this computer right now. Go on without it." });
+    let closed = || json!({ "ok": false, "text": "The board is closed: the user turned it off, or Maestro is not running on this computer right now. Go on without it." });
     let Ok(mut s) = std::net::TcpStream::connect_timeout(&std::net::SocketAddr::from(([127, 0, 0, 1], board_port())), std::time::Duration::from_secs(3)) else { return closed() };
     let _ = s.set_read_timeout(Some(std::time::Duration::from_secs(20)));
     if s.write_all(format!("{m}\n").as_bytes()).and_then(|_| s.flush()).is_err() { return closed(); }

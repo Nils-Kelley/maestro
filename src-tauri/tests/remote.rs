@@ -236,6 +236,27 @@ fn sessions_meet_the_board() {
     assert_eq!((&log[count - 1]["kind"], &log[count - 1]["from"]), (&json!("break"), &json!("maestro")));
     assert!(log[count - 1]["text"].as_str().unwrap().contains(&format!("held {count} entries")));
     assert!(std::fs::read_to_string(server.config.with_file_name("maestro.log")).unwrap_or_default().contains("changed by something other than Maestro"));
+
+    // ---- turned off: within seconds nothing listens, nothing is left for a session's hooks to say, and the tools say so
+    assert_eq!(ask(KEY_B, json!({ "op": "post", "to": a, "text": "one more, so that something waits" }))["ok"], true);
+    assert!(hooks.join(format!("{a}.unread")).exists());
+    let mut c = server.config();
+    c["board"]["on"] = json!(false);
+    std::fs::write(&server.config, c.to_string()).unwrap();
+    let asked = ask(KEY_B, json!({ "op": "post", "text": "while it is being turned off" }));
+    assert!(asked["ok"] == false && asked["text"].as_str().unwrap().contains("The board is off"), "{asked}");
+    let closed = (0..40).any(|_| { std::thread::sleep(Duration::from_millis(250)); TcpStream::connect(("127.0.0.1", server.board)).is_err() });
+    assert!(closed, "the board's port is let go of when the board is off");
+    std::thread::sleep(Duration::from_millis(500));
+    assert!(std::fs::read_dir(&hooks).unwrap().flatten().all(|f| { let n = f.file_name().to_string_lossy().to_string(); !n.ends_with(".unread") && !n.ends_with(".claims") }), "no notice is left for a hook to hand on");
+    let lines = server.log().len();
+    let mut off = Command::new(env!("CARGO_BIN_EXE_maestro")).args(["--board", KEY_A]).current_dir(server.config.parent().unwrap()).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null()).spawn().expect("maestro --board starts");
+    writeln!(off.stdin.take().unwrap(), "{}", json!({ "jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": { "name": "post", "arguments": { "text": "into a board that is off" } } })).unwrap();
+    let mut answer = String::new();
+    BufReader::new(off.stdout.take().unwrap()).read_line(&mut answer).unwrap();
+    let _ = off.wait();
+    assert!(answer.contains("The board is closed") && answer.contains("\"isError\":true"), "{answer}");
+    assert_eq!(server.log().len(), lines, "and nothing is written");
     let _ = std::fs::remove_dir_all(&hooks);
 }
 

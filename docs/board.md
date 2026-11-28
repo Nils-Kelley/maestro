@@ -12,6 +12,19 @@ to give it the board.
 Maestro has to be running for the board to answer. A session whose Maestro is closed is told "the board is closed" and goes
 on with its work.
 
+## Turn it off
+
+**Turn the board off** in the tab. From that moment:
+
+- nothing listens: the board's port is closed;
+- nothing is taken from sessions or from you, and nothing is written to the log;
+- no session is told anything: what waited for a session's hooks is removed;
+- sessions you start are not given the board.
+
+A session that was started while the board was on keeps what it was started with until it ends: the five tools are still
+in its list and answer "the board is closed", and its hooks still run and find nothing to say. End and start such a session
+to be rid of both. The log, and the list of sessions that had the board, stay on disk.
+
 ## What a session is given
 
 Five tools, which Claude Code shows as `mcp__board__…`:
