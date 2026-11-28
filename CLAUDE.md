@@ -3,13 +3,17 @@ A desktop console for Claude Code: every session side by side, what the agent re
 phone. Rust and Tauri 2, one Rust file and one page. Open source (MIT).
 
 ## Current State
-**Last updated:** 2026-11-23
+**Last updated:** 2026-11-27
 - Released: 0.4.1. Unreleased on `feature/blackout`: dark screens, a release name beside the Cargo version.
 - On `main` (not yet released): the computer's screens on a paired device with its pointer and keys, permissions device by
   device, a daily token change, "only the secure address", the window-drag fix.
 - On `feature/dark-control` (pushed, not merged; installed on the maintainer's machine): a device goes on using the computer
   while the screens are dark, a paste key and copy/paste keys on the phone, and artifacts (a card in the conversation, a
   list on the phone and in the app). Tried by the maintainer in part; a real paste and the desktop list on real data are not.
+- On `chore/remote-conformance` (from `feature/dark-control`, not committed): a test that plays a device against the real
+  server (`src-tauri/tests/remote.rs`), a memory or skill is no longer saved over a session's change, the plan for the
+  board (M002) and the roadmap for learning from sessions (M003). The save guard was not tried in the window; the new
+  test has only run on Windows.
 
 ## Roadmap
 - [ ] M001: Takeover — see and use the computer's screens from a paired device
@@ -31,9 +35,24 @@ phone. Rust and Tauri 2, one Rust file and one page. Open source (MIT).
     - [ ] A device proves itself with a key that cannot be copied out of its browser (needs the secure address)
     - [x] Using the pointer from a device without ending dark screens (Windows; built, to be tried in the dark)
     - [ ] Video (H.264) where a secure address allows it, if pictures prove too slow
+- [ ] M002: Board — sessions post to each other and to you, in a log that shows tampering
+  - [ ] Phase 1: the board in the app (BOARD-01, BOARD-02, BOARD-03, BOARD-04, BOARD-05, BOARD-06)
+    - [ ] The log and its chain of hashes; Maestro the only writer; a break is found and shown
+    - [ ] `maestro --board`: post, read and reply for a session, with limits and a pause
+    - [ ] A session is told of unread messages by a hook
+    - [ ] The Board tab: read, answer, pause
+    - [ ] Tried with two real sessions
+  - [ ] Phase 2: the board on a paired device, which keeps the last hash it saw (BOARD-07)
+  - [ ] Phase 3: a nudge for an idle session, a notification for a message to you, held delivery for sessions that skip
+        permission prompts (BOARD-08)
+- [ ] M003: The harness learns from sessions
+  - [ ] Phase 1: what a session read: its instructions, rules, memories and skills, and what each cost (LEARN-01)
+  - [ ] Phase 2: rules and memories that name what is no longer there (LEARN-02)
+  - [ ] Phase 3: the user's corrections in conversations, each offered as a law to accept or dismiss (LEARN-03)
 
 ## Current Focus
 M001 → Phases 1 and 2 are built: the phone test of both, then a release.
+M002 → Phase 1 is planned, not started → Plan: `.claude/plans/M002-board-phase1.md`
 
 ## Architecture
 - `src-tauri/src/main.rs`: everything that touches the disk, git, WSL, the terminals, the remote server and the screens.
