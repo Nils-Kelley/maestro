@@ -191,6 +191,10 @@ label.chk { display: inline-flex; gap: 8px; align-items: center; color: var(--di
 .gsum { display: flex; gap: 14px; align-items: center; padding: 0 22px 2px; color: var(--dim); font-size: 12.5px; }
 .gsum .bar { display: flex; gap: 2px; width: 220px; height: 6px; } .gsum .bar i { display: block; height: 100%; border-radius: 3px; } .gsum .bar .a { background: #3ecf72; } .gsum .bar .r { background: #f0605f; }
 .gsum b { font: 12px var(--mono); font-weight: 400; } .gsum .pa { color: #3ecf72; } .gsum .pr { color: #f0605f; }
+.bclaims { display: grid; grid-template-columns: auto 1fr; gap: 5px 14px; align-items: start; margin: 0 0 14px; max-width: 110ch; } .bclaims code { color: var(--fg); }
+.bthread { border: 1px solid var(--line2); border-radius: 9px; padding: 9px 12px 10px; margin: 0 0 10px; max-width: 110ch; } .bthread.broke { border-color: var(--bad); }
+.bmsg { margin: 0 0 7px; } .bwho { font-size: 12px; color: var(--dim); margin-bottom: 1px; } .bwho b { color: var(--fg); font-weight: 600; } .bmsg.you .bwho b { color: var(--accent); } .bsaid { white-space: pre-wrap; overflow-wrap: anywhere; } .bmsg.badline .bsaid { color: var(--bad); }
+.bform { display: flex; gap: 8px; align-items: center; margin: 0 0 14px; max-width: 110ch; } .bform .in { flex: 1; min-width: 0; } .bthread .bform { margin: 4px 0 0; }
 .chip { display: inline-flex; gap: 6px; align-items: center; font: 12.5px var(--mono); color: var(--fg); background: rgba(92, 200, 255, 0.1); border: 1px solid rgba(92, 200, 255, 0.28); border-radius: 6px; padding: 1px 8px; }
 .chip svg { color: var(--accent); } .up { color: #f0b429; font: 12.5px var(--mono); } .down { color: #5cc8ff; font: 12.5px var(--mono); } .even { color: #3ecf72; }
 .day { color: var(--faint); font-size: 12px; padding: 12px 10px 4px 34px; }
@@ -316,14 +320,14 @@ const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const num = (n) => Number(n || 0).toLocaleString();
 const kk = (n) => n >= 1000 ? (n / 1000).toFixed(n >= 100000 ? 0 : 1) + 'k' : String(n);
-const ALL_TABS = [['all', 'All'], ['claude', 'Console'], ['memory', 'Memory'], ['skill', 'Skills'], ['rule', 'Rules'], ['audit', 'Audits'], ['artifacts', 'Artifacts'], ['work', 'Work'], ['git', 'Git'], ['ship', 'Ship'], ['sessions', 'Sessions'], ['checks', 'Checks'], ['hooks', 'Hooks']];
+const ALL_TABS = [['all', 'All'], ['claude', 'Console'], ['memory', 'Memory'], ['skill', 'Skills'], ['rule', 'Rules'], ['audit', 'Audits'], ['artifacts', 'Artifacts'], ['board', 'Board'], ['work', 'Work'], ['git', 'Git'], ['ship', 'Ship'], ['sessions', 'Sessions'], ['checks', 'Checks'], ['hooks', 'Hooks']];
 let TABS = ALL_TABS;
 // a tab is shown when the project has something for it: a ledger, registered checks, session drafts, audits or a log are not in every harness
-const FITS = { ship: () => D.ledger.total > 0 || D.project.kit, checks: () => (D.registry || []).length > 0 || !!D.probes, sessions: () => D.sessions.drafts > 0, audit: () => (D.audits || []).length > 0, work: () => D.log.length > 0 };
+const FITS = { board: () => !!(BOARD.d && BOARD.d.on), ship: () => D.ledger.total > 0 || D.project.kit, checks: () => (D.registry || []).length > 0 || !!D.probes, sessions: () => D.sessions.drafts > 0, audit: () => (D.audits || []).length > 0, work: () => D.log.length > 0 };
 function fitTabs() { TABS = D.empty ? [] : ALL_TABS.filter(([k]) => !FITS[k] || FITS[k]() || k === tab); }
-const PAGES = { claude: drawClaude, git: drawGit, ship: drawShip, sessions: drawSessions, checks: drawChecks, hooks: drawHooks, artifacts: drawArtifacts, projects: drawProjectsPage, setup: drawSetup, update: drawUpdate, remote: drawRemote };
+const PAGES = { claude: drawClaude, git: drawGit, ship: drawShip, sessions: drawSessions, checks: drawChecks, hooks: drawHooks, artifacts: drawArtifacts, board: drawBoard, projects: drawProjectsPage, setup: drawSetup, update: drawUpdate, remote: drawRemote };
 const keyOf = (h) => h.kind === 'action' ? 'x:' + h.title : h.kind === 'memory' ? 'm:' + h.m.f : h.kind === 'skill' ? `s:${h.sk.scope}/${h.sk.name}` : h.kind === 'rule' ? 'r:' + JSON.stringify(h.ref) : h.kind === 'audit' ? 'a:' + (h.a.path || h.a.slug) : 'w:' + h.e.slug;
-const HINT = { all: 'Search everything, or type > for actions', memory: 'Search memories', skill: 'Search skills', audit: 'Search audits', hooks: 'Filter the hooks', claude: 'Type > for actions', git: 'Filter files or commits', projects: 'Projects', setup: 'Set up a harness', update: 'Updates', remote: 'Remote access', rule: 'Search rules', work: 'Search the work log', ship: 'Filter the open rows', sessions: 'Sessions', checks: 'Filter the probes' };
+const HINT = { board: 'Find on the board', all: 'Search everything, or type > for actions', memory: 'Search memories', skill: 'Search skills', audit: 'Search audits', hooks: 'Filter the hooks', claude: 'Type > for actions', git: 'Filter files or commits', projects: 'Projects', setup: 'Set up a harness', update: 'Updates', remote: 'Remote access', rule: 'Search rules', work: 'Search the work log', ship: 'Filter the open rows', sessions: 'Sessions', checks: 'Filter the probes' };
 let LEDGER = null, AUDIT = null, PROJ = { names: [], current: 0 };
 const openRows = () => { const st = D.ledger.status || {}; return D.ledger.total - ['shipped', 'verified', 'superseded', 'n/a'].reduce((n, k) => n + (st[k] || 0), 0); };
 let D = null, ITEMS = [], tab = 'all', hits = [], sel = 0, editing = null;
@@ -353,7 +357,7 @@ function search() {
   if (tab === 'all') { const order = ['memory', 'skill', 'rule', 'audit', 'work']; hits = order.flatMap((k) => hits.filter((h) => h.kind === k).slice(0, 40)); } // kinds stay together, best first inside each
 }
 const KIND = { memory: 'Memory', skill: 'Skills', rule: 'Rules', audit: 'Audits', work: 'Work', action: 'Actions' };
-function drawTabs() { const n = { artifacts: ARTS.items ? ARTS.items.length || '' : '', all: ITEMS.length, memory: D.memories.length, rule: ITEMS.filter((i) => i.kind === 'rule').length, work: D.log.length, ship: openRows(), sessions: D.sessions.live, checks: (D.registry || []).length, claude: CC.list.filter((x) => x.live).length || '', git: G.status ? G.status.total : '', skill: (D.skills || []).length, audit: (D.audits || []).length, hooks: (D.hooks || []).length }; $('#tabs').innerHTML = TABS.map(([k, t]) => `<button role="tab" data-tab="${k}" aria-selected="${k === tab}">${t}<span>${n[k] === '' ? '' : num(n[k])}</span></button>`).join(''); }
+function drawTabs() { const n = { board: boardWaiting() || '', artifacts: ARTS.items ? ARTS.items.length || '' : '', all: ITEMS.length, memory: D.memories.length, rule: ITEMS.filter((i) => i.kind === 'rule').length, work: D.log.length, ship: openRows(), sessions: D.sessions.live, checks: (D.registry || []).length, claude: CC.list.filter((x) => x.live).length || '', git: G.status ? G.status.total : '', skill: (D.skills || []).length, audit: (D.audits || []).length, hooks: (D.hooks || []).length }; $('#tabs').innerHTML = TABS.map(([k, t]) => `<button role="tab" data-tab="${k}" aria-selected="${k === tab}">${t}<span>${n[k] === '' ? '' : num(n[k])}</span></button>`).join(''); }
 function drawList() {
   const cmd = $('#q').value.trimStart().startsWith('>');
   const home = tab === 'all' && !$('#q').value.trim(); $('#body').classList.toggle('home', !cmd && (home || !!PAGES[tab])); $('#q').placeholder = HINT[tab];
@@ -849,6 +853,7 @@ function actions() {
   add('Add or remove a project', 'The list of folders this app opens', () => { FOUND = null; setTab('projects'); });
   add('Check for updates', `This is Maestro ${UPD.current || ''}. Asks GitHub whether a newer release is out`, () => { UPD.checked = false; setTab('update'); });
   add('Pair a phone', 'Show a code to scan with the phone’s camera: it works once, for ten minutes', () => { setTab('remote'); invoke('remote_pair').then((r) => { remotePill(r); if (tab === 'remote') drawRemote(r); }).catch((e) => say(String(e), 'bad')); });
+  add('Board', 'What your sessions post for each other and for you, in a log that shows tampering', () => { tab = 'board'; setTab('board'); });
   add('Remote access', 'Reach your sessions from your phone or another computer, over your own private network', () => setTab('remote'));
   add('Set up a starter harness', 'Instructions, rules, a work log and three skills, written only where they are missing', () => { PLAN = null; setTab('setup'); });
   if (D.project.kit) add('Run the probe audit', 'About twenty seconds; shows which passes still count', () => { setTab('checks'); const b = $('[data-audit]'); if (b) b.click(); });
@@ -1000,6 +1005,63 @@ async function create() {
   } catch (e) { say(String(e), 'bad'); }
 }
 // Artifacts: the pages the sessions on this computer published, the newest first. A row opens the page in the browser.
+// ---- The board: what the sessions post for each other and for you, and what you answer. The log is Maestro's; the page only shows it.
+const BOARD = { d: null, err: null, busy: false, all: false, told: 0 };
+const boardName = (n) => n === 'you' ? 'You' : n === 'maestro' ? 'Maestro' : String(n).replace(/^maestro-/, '').replace(/-(\d{6,})$/, (m, t) => ` ·${t.slice(-4)}`);
+const boardTo = (t) => t === 'you' ? 'you' : t === 'project' ? 'this project' : t === 'everyone' ? 'everyone' : boardName(t);
+const boardAgo = (at) => { const d = Date.now() / 1000 - at; return d < 90 ? 'just now' : d < 3600 ? `${Math.round(d / 60)} min ago` : d < 86400 ? `${Math.round(d / 3600)} h ago` : `${Math.round(d / 86400)} d ago`; };
+// the threads, newest first: each is its messages in order; claims and releases are not talk and are shown as "who is in what"
+function boardThreads() {
+  const by = new Map(); for (const e of (BOARD.d ? BOARD.d.entries : [])) { if (e.kind === 'claim' || e.kind === 'release') continue; if (!by.has(e.thread)) by.set(e.thread, []); by.get(e.thread).push(e); }
+  return [...by.values()].sort((a, b) => b[b.length - 1].n - a[a.length - 1].n);
+}
+// how many threads wait for you: the last word in them is a session's, said to you
+function boardWaiting() { return BOARD.d && BOARD.d.on ? boardThreads().filter((t) => { const l = t[t.length - 1]; return l.from !== 'you' && (l.to === 'you' || l.kind === 'break'); }).length : 0; }
+function boardLoad() {
+  if (BOARD.busy) { BOARD.again = true; return; } BOARD.busy = true;
+  invoke('board').then((d) => { BOARD.d = d; BOARD.err = null; }).catch((e) => { BOARD.err = String(e); }).then(() => {
+    BOARD.busy = false; if (D) { fitTabs(); drawTabs(); if (tab === 'board') drawBoard(true); } // (at the very start the project is not read yet: its own first drawing shows the tab)
+    // something new said to you: the window asks to be looked at, once for each
+    const top = BOARD.d ? Math.max(0, ...BOARD.d.entries.filter((e) => e.from !== 'you' && (e.to === 'you' || e.kind === 'break')).map((e) => e.n)) : 0;
+    if (BOARD.told && top > BOARD.told) invoke('attention').catch(() => {}); BOARD.told = Math.max(BOARD.told, top, 1);
+    if (BOARD.again) { BOARD.again = false; boardLoad(); }
+  });
+}
+function drawBoard(loaded) {
+  if (loaded !== true) boardLoad();
+  const v = $('#view'), d = BOARD.d, head = '<h1>Board</h1><p class="lead">Short messages your sessions leave for each other and for you. What a session posts reaches another as a note from a peer, never as your instruction; only what you write here carries your word. Every message is kept in a log only Maestro writes, each line carrying the hash of the one before it.</p>';
+  if (BOARD.err) { v.innerHTML = `${head}<p class="bad">${esc(BOARD.err)}</p>`; return; }
+  if (!d) { v.innerHTML = `${head}<p class="dim">Reading the board…</p>`; return; }
+  if (!d.on) { v.innerHTML = `${head}<p class="dim" style="max-width:80ch">The board is off. Turned on, every Claude Code session you start from then on is given five tools (read, post, reply, claim, release) and is told when a message waits for it. Sessions that are already running are not changed.</p><div class="row"><button class="act go" data-board="on">Turn the board on</button></div>`; return; }
+  // what was being typed stays through a redraw
+  const kept = {}; v.querySelectorAll('[data-keep]').forEach((i) => { kept[i.dataset.keep] = i.value; }); const at = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.keep : null;
+  const q = $('#q').value.trim().toLowerCase(), here = (e) => BOARD.all || !e.project || e.project === d.project;
+  const claims = d.claims.filter(here), paths = [...new Set(claims.map((c) => c.path))];
+  const who = paths.map((p) => { const cs = claims.filter((c) => c.path === p); return `<code>${esc(p)}</code><span>${cs.map((c) => `<b title="${esc(c.from)}">${esc(boardName(c.from))}</b>${c.text ? ` <span class="dim">${esc(c.text)}</span>` : ''} <span class="dim">· ${esc(boardAgo(c.at))}</span>`).join(' &nbsp; ')}${cs.length > 1 ? ` &nbsp; <span class="warn">${cs.length} sessions are in this file</span>` : ''}</span>`; }).join('');
+  const threads = boardThreads().filter((t) => here(t[0]) && (!q || t.some((e) => `${e.text} ${e.from} ${e.kind}`.toLowerCase().includes(q)))).slice(0, 60);
+  const msg = (e) => `<div class="bmsg${e.from === 'you' ? ' you' : ''}${e.bad ? ' badline' : ''}"><div class="bwho"><b title="${esc(e.from)}">${esc(boardName(e.from))}</b>${e.from === 'you' || e.from === 'maestro' ? '' : ' <span>(a session)</span>'} to ${esc(boardTo(e.to))} · ${esc(e.kind)} · #${Number(e.n)} · ${esc(boardAgo(e.at))}${e.bad ? ' · <span class="bad">this line is not as Maestro wrote it</span>' : ''}</div><div class="bsaid">${esc(e.text)}</div></div>`;
+  const state = `${d.paused ? '<span class="warn">Paused: nothing is taken from sessions.</span>' : ''}${d.held ? '' : '<span class="warn">Another Maestro on this computer holds the board: this window only shows it.</span>'}`;
+  v.innerHTML = `${head}
+  ${d.broken ? `<p class="bad" style="max-width:100ch">The log was changed by something other than Maestro: ${esc(d.broken)}. A line marked below is not as Maestro wrote it, and lines may be missing.</p><div class="row" style="margin-bottom:14px"><button class="act" data-board="aside">Put this log aside and begin a new one</button></div>` : ''}
+  <div class="row" style="margin-bottom:12px"><button class="act" data-board="${d.paused ? 'resume' : 'pause'}">${d.paused ? 'Take messages again' : 'Pause'}</button><button class="act" data-board="scope">${BOARD.all ? 'Only this project' : 'Every project'}</button><button class="act" data-board="off">Turn the board off</button>${state}<span class="dim">${num(d.total)} in the log · ${num(d.sessions.length)} session${d.sessions.length === 1 ? '' : 's'} with the board</span></div>
+  ${who ? `<h2>Who is in what</h2><div class="bclaims">${who}</div>` : ''}
+  <form class="bform" data-board-post="0"><select class="in" style="flex:0 0 auto" data-keep="to" aria-label="To">${[['project', 'This project'], ['everyone', 'Everyone'], ...d.sessions.filter(here).map((x) => [x.name, boardName(x.name)])].map(([k, t]) => `<option value="${esc(k)}">${esc(t)}</option>`).join('')}</select><input class="in" data-keep="new" placeholder="Say something to your sessions" autocomplete="off" aria-label="A message"><button class="act go">Post</button></form>
+  ${threads.length ? threads.map((t) => `<div class="bthread${t.some((e) => e.kind === 'break') ? ' broke' : ''}">${t.map(msg).join('')}${t[0].kind === 'break' ? '' : `<form class="bform" data-board-post="${Number(t[0].n)}"><input class="in" data-keep="r${Number(t[0].n)}" placeholder="Answer" autocomplete="off" aria-label="Answer in this thread"><button class="act">Answer</button></form>`}</div>`).join('') : `<p class="dim">${q ? 'Nothing on the board matches.' : 'Nothing has been posted yet.'}</p>`}`;
+  v.querySelectorAll('[data-keep]').forEach((i) => { if (kept[i.dataset.keep] !== undefined && [...(i.options || [])].every((o) => o.value !== undefined) && (i.tagName !== 'SELECT' || [...i.options].some((o) => o.value === kept[i.dataset.keep]))) i.value = kept[i.dataset.keep]; if (at && i.dataset.keep === at) i.focus(); });
+}
+function boardDo(b) {
+  const what = b.dataset.board, done = (m) => () => { boardLoad(); say(m, 'ok'); }, bad = (e) => say(String(e), 'bad');
+  if (what === 'scope') { BOARD.all = !BOARD.all; return drawBoard(true); }
+  if (what === 'on') return invoke('board_set', { what: 'on', on: true }).then(done('The board is on: sessions you start from now on have it')).catch(bad);
+  if (what === 'off') return invoke('board_set', { what: 'on', on: false }).then(done('The board is off')).catch(bad);
+  if (what === 'pause' || what === 'resume') return invoke('board_set', { what: 'paused', on: what === 'pause' }).then(done(what === 'pause' ? 'Paused: nothing is taken from sessions' : 'The board takes messages again')).catch(bad);
+  if (what === 'aside') { if (!b.dataset.sure) { b.dataset.sure = '1'; b.textContent = 'Press again to put it aside'; return setTimeout(() => { if (b.isConnected) { delete b.dataset.sure; b.textContent = 'Put this log aside and begin a new one'; } }, 6000); } return invoke('board_set', { what: 'aside', on: true }).then(done('The log was put aside beside the config; a new one begins')).catch(bad); }
+}
+function boardPost(f) {
+  const thread = Number(f.dataset.boardPost) || 0, field = f.querySelector('input'), text = field.value.trim(); if (!text) return;
+  const to = thread ? ((boardThreads().find((t) => t[0].n === thread) || []).filter((e) => e.from !== 'you' && e.from !== 'maestro').pop() || { from: 'project' }).from : f.querySelector('select').value;
+  invoke('board_post', { to, text, thread: thread || null }).then(() => { field.value = ''; boardLoad(); }).catch((e) => say(String(e), 'bad'));
+}
 const ARTS = { items: null, at: 0, busy: false };
 function drawArtifacts() {
   if (!ARTS.busy && Date.now() - ARTS.at > 5000) { ARTS.busy = true; invoke('artifacts').then((a) => { ARTS.items = a || []; }).catch(() => { ARTS.items = ARTS.items || []; }).then(() => { ARTS.busy = false; ARTS.at = Date.now(); drawTabs(); if (tab === 'artifacts') drawArtifacts(); }); }
@@ -1110,6 +1172,7 @@ function drawPhone() {
 // A device is connected from elsewhere: say so wherever you are in the app, not only on the Remote screen.
 function remotePill(r) { REMOTE = r; drawPhone(); const n = (r.devices || []).reduce((a, d) => a + (d.live ? 1 : 0), 0); const el = $('#remote'); if (!el) return; const eyes = (r.devices || []).filter((d) => d.looking).map((d) => d.name); el.hidden = !n; el.textContent = n ? `${n} remote${(r.devices || []).some((d) => d.using) ? ' · uses the pointer' : eyes.length ? ' · sees the screens' : ''}` : ''; el.title = n ? `Connected from elsewhere: ${(r.devices || []).filter((d) => d.live).map((d) => d.name).join(', ')}.${eyes.length ? ` Looking at the screens now: ${eyes.join(', ')}.` : ''} Click to see or remove.` : ''; }
 const remoteCheck = () => invoke('remote_state').then((r) => { REMOTE = r; remotePill(r); if (tab === 'remote') drawRemote(r); }).catch(() => {});
+T.event.listen('board', () => boardLoad()); setTimeout(boardLoad, 900);
 T.event.listen('remote', (e) => { const { what, name } = e.payload || {}; if (what === 'paired') say(`${name} is now paired for remote access`, 'ok'); if (what === 'refused') say('Remote access refused a device: a wrong, used or expired code', 'bad'); if (what === 'is looking at the screens') say(`${name} is looking at this computer’s screens`, 'ok'); if (what === 'is using the pointer and the keys') say(`${name} is using this computer’s pointer and keys`, 'bad'); if (String(what).startsWith('removed, because')) say(`${name} was removed: a token of it that had been replaced was used again. It has to pair again.`, 'bad'); if (what === 'session') return void setTimeout(ccAdopt, 1500); remoteCheck(); });
 
 // The starter harness: what would be written, shown before anything is. Files that exist are never replaced.
@@ -1141,6 +1204,7 @@ function setTab(k) { if (D.empty) k = 'projects'; tab = k; sel = 0; fitTabs(); n
 
 $('#q').addEventListener('input', () => { if (tab === 'git' && !$('#q').value.trimStart().startsWith('>') && G.status && $('.gbody')) return gitDraw(true); sel = 0; search(); drawList(); });
 document.addEventListener('submit', (e) => {
+  if (e.target.closest('[data-board-post]')) { e.preventDefault(); return boardPost(e.target.closest('[data-board-post]')); }
   e.preventDefault(); const f = e.target;
   if (f.id === 'dispatch') { const text = $('#task').value.trim(); if (!text) { setTab('claude'); return ccLauncher(true); } const proj = homeProj(); $('#task').value = ''; return ccStart('claude', { prompt: text, proj, quiet: true }).then(() => { drawAgents(); say(`Started in ${PROJ.names[proj]}`, 'ok'); const t = $('#task'); if (t) t.focus(); }); }
   if (f.dataset.reply) { const inp = $('input', f); const text = inp.value; inp.value = ''; return ccSay(f.dataset.reply, text); }
@@ -1193,6 +1257,7 @@ document.addEventListener('click', (e) => {
   if (t.closest('[data-browse]')) return invoke('pick_folder').then((f) => { if (f) look(f); }).catch((err) => say(String(err), 'bad'));
   if (t.closest('[data-look]')) return look($('#p-folder').value);
   if (t.closest('[data-addproj]')) return invoke('add_project', { folder: FOUND.typed, name: $('#p-name').value, runs: FOUND.entry.runs }).then(async (at) => { FOUND = null; LEDGER = null; AUDIT = null; PLAN = null; gitReset(); tab = 'all'; await drawProjects(); await reload(); if (D.project.bare) tab = 'setup'; fitTabs(); nameView(); drawTabs(); drawList(); say(`Added and opened ${PROJ.names[at]}`, 'ok'); $('#q').focus(); }).catch((err) => say(String(err), 'bad'));
+  if (t.closest('[data-board]')) return void boardDo(t.closest('[data-board]'));
   if (t.closest('[data-art]')) return void invoke('artifact_open', { url: t.closest('[data-art]').dataset.art }).catch((err) => say(String(err), 'bad'));
   if (t.closest('[data-remote]')) { const b = t.closest('[data-remote]'); const what = b.dataset.remote;
     if (what === 'permit') { if (b.dataset.howlong) { b.outerHTML = [[1, 'For an hour'], [24, 'For a day'], [0, 'Until I take it back']].map(([h, t]) => `<button class="act go" data-remote="permit" data-what="${esc(b.dataset.what)}" data-id="${esc(b.dataset.id)}" data-on="1" data-hours="${h}">${t}</button>`).join(''); return; } b.disabled = true; return invoke('remote_permit', { id: b.dataset.id, what: b.dataset.what, on: !!b.dataset.on, hours: Number(b.dataset.hours) || null }).then((r) => { remotePill(r); if (tab === 'remote') drawRemote(r); }).catch((err) => { b.disabled = false; say(String(err), 'bad'); }); }
@@ -1231,6 +1296,7 @@ document.addEventListener('keydown', (e) => {
     if (e.key === 'Tab') { e.preventDefault(); return; }
     return;
   }
+  if (e.target.closest && e.target.closest('.bform') && e.key !== 'Escape') return; // what is typed into the board's fields stays there
   if (e.target.closest && e.target.closest('.term')) return; // everything typed into a session goes to Claude Code, Esc and Tab included
   if (tab === 'claude' && ccChord(e)) { e.preventDefault(); return; }
   if (e.target.id === 'cprompt') { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); return ccStart('claude', { prompt: e.target.value }); } if (e.key === 'Escape' && CC.list.length) { e.preventDefault(); return ccLauncher(false); } if (e.key !== 'Escape') return; }

@@ -63,8 +63,21 @@ case "$1" in
     # a new Claude conversation is given an id of our choosing, kept with the session, so that its conversation file is known
     sid=""
     if [ "$kind" = claude ]; then
+      help=$(claude --help 2>/dev/null)
+      # the board's tools and hooks come as two files; a Claude Code that does not take them is started without the board
+      case " $* " in *" --mcp-config "*)
+        if ! printf '%s' "$help" | grep -q -- '--mcp-config' || ! printf '%s' "$help" | grep -q -- '--settings'; then
+          kept=(); skip=0
+          for a in "$@"; do
+            if [ "$skip" = 1 ]; then skip=0; continue; fi
+            case "$a" in --mcp-config|--settings) skip=1; continue ;; esac
+            kept+=("$a")
+          done
+          set -- "${kept[@]}"
+        fi ;;
+      esac
       case " $* " in *" --resume "*|*" --continue "*|*" --session-id "*) ;; *)
-        if claude --help 2>/dev/null | grep -q -- '--session-id'; then sid=$( (cat /proc/sys/kernel/random/uuid 2>/dev/null || uuidgen 2>/dev/null) | tr 'A-Z' 'a-z'); fi ;;
+        if printf '%s' "$help" | grep -q -- '--session-id'; then sid=$( (cat /proc/sys/kernel/random/uuid 2>/dev/null || uuidgen 2>/dev/null) | tr 'A-Z' 'a-z'); fi ;;
       esac
       [ -n "$sid" ] && set -- --session-id "$sid" "$@"
     fi

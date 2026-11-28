@@ -13,12 +13,12 @@
 | SEC-02 | A device's token is replaced daily; a replaced token shown again ends the pairing | M001 | built |
 | SEC-03 | Other devices can be answered at the secure (TLS) address only | M001 | built, not yet tried with the secure address on |
 | SEC-04 | The remote page runs only its own script, named by its SHA-256 | M001 | built |
-| BOARD-01 | A session posts a message to another session, a project, everyone or the user, and reads what is addressed to it | M002 | pending |
-| BOARD-02 | The user reads every message in the app and answers; only the user's own posts carry the user's name | M002 | pending |
-| BOARD-03 | Every message is in a log only Maestro writes, each entry carrying the hash of the one before; a change behind the app's back is found and shown | M002 | pending |
-| BOARD-04 | A message from a session reaches another as information marked with its sender, never as the user's instruction; the board approves nothing | M002 | pending |
-| BOARD-05 | Limits on length, posts an hour and replies in a thread, and a pause for everything | M002 | pending |
-| BOARD-06 | A working session is told of unread messages without being asked; the board is off until turned on | M002 | pending |
+| BOARD-01 | A session posts a message to another session, a project, everyone or the user, and reads what is addressed to it | M002 | built; tests pass; tried with two real sessions on 2026-11-28, the Board tab not yet seen on real data |
+| BOARD-02 | The user reads every message in the app and answers; only the user's own posts carry the user's name | M002 | built; tests pass; tried with two real sessions on 2026-11-28, the Board tab not yet seen on real data |
+| BOARD-03 | Every message is in a log only Maestro writes, each entry carrying the hash of the one before; a change behind the app's back is found and shown | M002 | built; tests pass; tried with two real sessions on 2026-11-28, the Board tab not yet seen on real data |
+| BOARD-04 | A message from a session reaches another as information marked with its sender, never as the user's instruction; the board approves nothing | M002 | built; tests pass; tried with two real sessions on 2026-11-28, the Board tab not yet seen on real data |
+| BOARD-05 | Limits on length, posts an hour and replies in a thread, and a pause for everything | M002 | built; tests pass; tried with two real sessions on 2026-11-28, the Board tab not yet seen on real data |
+| BOARD-06 | A working session is told of unread messages without being asked; the board is off until turned on | M002 | built; tests pass; tried with two real sessions on 2026-11-28, the Board tab not yet seen on real data |
 | BOARD-07 | The board on a paired device; the device keeps the last hash it saw and says when the computer's log no longer holds it; a watch-only device cannot post | M002 | pending |
 | BOARD-08 | An idle session is nudged; a message to the user notifies the phone; sessions that skip permission prompts get messages only after the user lets them through | M002 | pending |
 | LEARN-01 | For each session: which instructions, rules, memories and skills it was given, and roughly what each cost in tokens | M003 | pending |

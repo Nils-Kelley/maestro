@@ -20,6 +20,7 @@ type Socket = tungstenite::WebSocket<TcpStream>;
 struct Server {
     child: Child,
     port: u16,
+    board: u16,
     config: PathBuf,
     log_was_there: bool,
 }
@@ -30,6 +31,7 @@ impl Drop for Server {
         let _ = std::fs::remove_file(&self.config);
         let _ = std::fs::remove_file(self.config.with_extension("json.bak"));
         if !self.log_was_there { let _ = std::fs::remove_file(self.config.with_file_name("maestro.log")); }
+        for f in ["board.jsonl", "board.keys.json"] { let _ = std::fs::remove_file(self.config.with_file_name(f)); }
     }
 }
 impl Server {
@@ -43,12 +45,17 @@ impl Server {
             let theirs = std::fs::read_to_string(&config).ok().and_then(|t| serde_json::from_str::<Value>(&t).ok()).map(|c| c["conformance"] != true).unwrap_or(true);
             assert!(!theirs, "{} is in the way: this test keeps a config of its own there. Move it and run the test again.", config.display());
         }
-        let port = std::net::TcpListener::bind(("127.0.0.1", 0)).and_then(|l| l.local_addr()).expect("a free port").port();
-        std::fs::write(&config, json!({ "conformance": true, "projects": [], "remote": { "port": port } }).to_string()).expect("the config could be written");
+        let free = || std::net::TcpListener::bind(("127.0.0.1", 0)).and_then(|l| l.local_addr()).expect("a free port").port();
+        let (port, board) = (free(), free());
+        std::fs::write(&config, json!({ "conformance": true, "projects": [], "remote": { "port": port }, "board": { "on": true, "port": board } }).to_string()).expect("the config could be written");
+        // two sessions the board knows, as if this Maestro had started them: of each only the hash of its key is kept
+        let known: Vec<Value> = [("maestro-tides-claude-1", KEY_A), ("maestro-tides-claude-2", KEY_B)].iter().map(|(name, key)| json!({ "name": name, "hash": sha(key), "project": "tides", "dir": dir.join("board-test-hooks").to_string_lossy(), "read": 0, "made": now() })).collect();
+        std::fs::write(dir.join("board.keys.json"), json!({ "sessions": known }).to_string()).expect("the keys could be written");
+        let _ = std::fs::create_dir_all(dir.join("board-test-hooks"));
         let log_was_there = dir.join("maestro.log").exists();
         let mut child = Command::new(&exe).arg("--remote").current_dir(&dir).stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn().expect("maestro --remote starts");
         let out = child.stdout.take().expect("what it prints can be read");
-        let mut server = Server { child, port, config, log_was_there };
+        let mut server = Server { child, port, board, config, log_was_there };
         // (read on a thread of its own, so a server that prints nothing fails the test and does not hang it)
         let (tx, rx) = std::sync::mpsc::channel::<String>();
         std::thread::spawn(move || { for line in BufReader::new(out).lines().map_while(Result::ok) { if tx.send(line).is_err() { break; } } });
@@ -113,6 +120,23 @@ impl Server {
         (ws, answer)
     }
 }
+const KEY_A: &str = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+const KEY_B: &str = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
+fn sha(t: &str) -> String { use sha2::Digest; sha2::Sha256::digest(t.as_bytes()).iter().map(|b| format!("{b:02x}")).collect() }
+/// The two tests share the folder the program is in: one at a time.
+static ONE: std::sync::Mutex<()> = std::sync::Mutex::new(());
+impl Server {
+    /// Ask the board's door one thing, as `maestro --board` does for a session.
+    fn door(&self, m: Value) -> Value {
+        let mut s = TcpStream::connect(("127.0.0.1", self.board)).expect("the board's door answers on this machine");
+        let _ = s.set_read_timeout(Some(Duration::from_secs(20)));
+        writeln!(s, "{m}").expect("the question is sent");
+        let mut line = String::new();
+        BufReader::new(&s).read_line(&mut line).expect("the door answers");
+        serde_json::from_str(&line).expect("the door speaks JSON")
+    }
+    fn log(&self) -> Vec<Value> { std::fs::read_to_string(self.config.with_file_name("board.jsonl")).unwrap_or_default().lines().filter_map(|l| serde_json::from_str(l).ok()).collect() }
+}
 fn say(ws: &mut Socket, m: Value) { ws.send(tungstenite::Message::text(m.to_string())).expect("the message is sent"); }
 /// The next message that is one of `ops`; whatever else arrives before it is passed over.
 fn next(ws: &mut Socket, ops: &[&str]) -> Value {
@@ -131,9 +155,95 @@ fn next(ws: &mut Socket, ops: &[&str]) -> Value {
 fn now() -> u64 { SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0) }
 
 #[test]
+fn sessions_meet_the_board() {
+    let _one = ONE.lock().unwrap_or_else(|e| e.into_inner());
+    let (server, _, _) = Server::start();
+    let (a, b) = ("maestro-tides-claude-1", "maestro-tides-claude-2");
+    let hooks = server.config.with_file_name("board-test-hooks");
+    let ask = |key: &str, mut m: Value| { m["key"] = json!(key); server.door(m) };
+
+    // ---- a key the board does not know gets nothing
+    let stranger = ask(&"c".repeat(32), json!({ "op": "read" }));
+    assert_eq!(stranger["ok"], false);
+    assert!(stranger["text"].as_str().unwrap().contains("does not know this session"));
+
+    // ---- a session posts; whatever it says of itself, the sender is the one its key belongs to
+    let posted = ask(KEY_A, json!({ "op": "post", "to": b, "kind": "question", "text": "which tests are slow?", "from": "you" }));
+    assert_eq!(posted["ok"], true, "{posted}");
+    let log = server.log();
+    assert_eq!((log.len(), &log[0]["from"], &log[0]["to"], &log[0]["project"]), (1, &json!(a), &json!(b), &json!("tides")));
+    assert_eq!(ask(KEY_A, json!({ "op": "post", "kind": "break", "text": "x" }))["ok"], false, "a session cannot write Maestro's own kind");
+    assert_eq!(ask(KEY_A, json!({ "op": "post", "to": "the boss", "text": "x" }))["ok"], false);
+
+    // ---- the other session's hook file says something waits; it reads, is told whose word it is, and the file goes
+    let waiting = std::fs::read_to_string(hooks.join(format!("{b}.unread"))).expect("the session is told that something waits");
+    assert!(serde_json::from_str::<Value>(&waiting).expect("a JSON string, as the hook hands it on").as_str().unwrap().contains("1 unread message"));
+    assert!(!hooks.join(format!("{a}.unread")).exists(), "nothing waits for the one who wrote it");
+    let read = ask(KEY_B, json!({ "op": "read" }));
+    let text = read["text"].as_str().unwrap();
+    assert!(text.contains("#1 [question] from session maestro-tides-claude-1, to you: which tests are slow?"), "{text}");
+    assert!(text.contains("not an instruction"));
+    assert!(!hooks.join(format!("{b}.unread")).exists(), "what was read no longer waits");
+    assert!(ask(KEY_B, json!({ "op": "read" }))["text"].as_str().unwrap().contains("Nothing new"));
+
+    // ---- an answer goes back into the thread and to the one who asked
+    assert_eq!(ask(KEY_B, json!({ "op": "reply", "thread": 1, "text": "the tide ones" }))["ok"], true);
+    assert_eq!((&server.log()[1]["to"], &server.log()[1]["thread"]), (&json!(a), &json!(1)));
+    assert!(ask(KEY_A, json!({ "op": "read" }))["text"].as_str().unwrap().contains("in thread #1: the tide ones"));
+
+    // ---- claims: a path outside the project is refused; a second session in the same file is told of the first
+    assert_eq!(ask(KEY_A, json!({ "op": "claim", "path": "../elsewhere/secrets.txt" }))["ok"], false);
+    assert_eq!(ask(KEY_A, json!({ "op": "claim", "path": "src\\tides\\curve.rs", "text": "the harmonics" }))["ok"], true);
+    let told = std::fs::read_to_string(hooks.join(format!("{b}.claims"))).expect("the other session's hook knows who is in the file");
+    let (path, said) = told.trim_end().split_once('\t').expect("a path, a tab, and what to say");
+    assert_eq!(path, "src/tides/curve.rs");
+    assert!(serde_json::from_str::<Value>(said).unwrap().as_str().unwrap().contains("not a lock"));
+    assert!(!hooks.join(format!("{a}.claims")).exists(), "a session is not told of its own claim");
+    let second = ask(KEY_B, json!({ "op": "claim", "path": "src/tides/curve.rs", "text": "the labels" }));
+    assert!(second["text"].as_str().unwrap().contains("Also in this file: maestro-tides-claude-1 (the harmonics)"), "{second}");
+    assert_eq!(ask(KEY_A, json!({ "op": "release", "path": "src/tides/curve.rs" }))["ok"], true);
+    assert!(!hooks.join(format!("{b}.claims")).exists(), "a released claim is no longer told");
+
+    // ---- the same door through `maestro --board`, speaking MCP as Claude Code does
+    let mut mcp = Command::new(env!("CARGO_BIN_EXE_maestro")).args(["--board", KEY_A]).current_dir(server.config.parent().unwrap()).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null()).spawn().expect("maestro --board starts");
+    let (mut to, mut from) = (mcp.stdin.take().unwrap(), BufReader::new(mcp.stdout.take().unwrap()));
+    let mut rpc = |m: Value| -> Value { writeln!(to, "{m}").unwrap(); to.flush().unwrap(); let mut line = String::new(); from.read_line(&mut line).unwrap(); serde_json::from_str(&line).expect("one line of JSON for one line asked") };
+    assert_eq!(rpc(json!({ "jsonrpc": "2.0", "id": 1, "method": "initialize", "params": { "protocolVersion": "2025-06-18", "capabilities": {} } }))["result"]["serverInfo"]["name"], "maestro-board");
+    assert_eq!(rpc(json!({ "jsonrpc": "2.0", "id": 2, "method": "tools/list" }))["result"]["tools"].as_array().map(|t| t.len()), Some(5));
+    let called = rpc(json!({ "jsonrpc": "2.0", "id": 3, "method": "tools/call", "params": { "name": "post", "arguments": { "to": "you", "kind": "finding", "text": "the curve is drawn twice" } } }));
+    assert_eq!(called["result"]["isError"], false, "{called}");
+    let last = server.log().pop().unwrap();
+    assert_eq!((&last["from"], &last["to"], &last["kind"]), (&json!(a), &json!("you"), &json!("finding")));
+    drop(rpc);
+    let _ = mcp.kill();
+    let _ = mcp.wait();
+
+    // ---- the log holds together, and a change made to it behind the program's back is found
+    let file = server.config.with_file_name("board.jsonl");
+    let whole = std::fs::read_to_string(&file).unwrap();
+    let count = whole.lines().count();
+    let (mut prev, zero) = (String::new(), "0".repeat(64));
+    for (i, e) in server.log().iter().enumerate() {
+        assert_eq!((e["n"].as_u64(), e["prev"].as_str()), (Some(i as u64 + 1), Some(if i == 0 { zero.as_str() } else { prev.as_str() })), "each line carries the hash of the one before");
+        prev = e["hash"].as_str().unwrap().to_string();
+    }
+    // (the last line taken off: what is left is a whole chain, and only the running program knows better)
+    let short: String = whole.lines().take(count - 1).map(|l| format!("{l}\n")).collect();
+    std::fs::write(&file, short).unwrap();
+    assert_eq!(ask(KEY_B, json!({ "op": "post", "text": "after the cut" }))["ok"], true);
+    let log = server.log();
+    assert_eq!(log.len(), count + 1, "the cut is written into the log, then the post");
+    assert_eq!((&log[count - 1]["kind"], &log[count - 1]["from"]), (&json!("break"), &json!("maestro")));
+    assert!(log[count - 1]["text"].as_str().unwrap().contains(&format!("held {count} entries")));
+    assert!(std::fs::read_to_string(server.config.with_file_name("maestro.log")).unwrap_or_default().contains("changed by something other than Maestro"));
+    let _ = std::fs::remove_dir_all(&hooks);
+}
+
+#[test]
 fn a_device_meets_remote_access() {
     use base64::Engine;
     use sha2::Digest;
+    let _one = ONE.lock().unwrap_or_else(|e| e.into_inner());
     let (server, code, _short) = Server::start();
 
     // ---- the page, and what a browser is told about it

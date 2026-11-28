@@ -20,6 +20,7 @@
   <a href="docs/keys.md">Keys</a> ·
   <a href="docs/configuration.md">Configuration</a> ·
   <a href="docs/remote.md">Remote</a> ·
+  <a href="docs/board.md">Board</a> ·
   <a href="docs/harness.md">What it reads</a> ·
   <a href="CHANGELOG.md">Changelog</a>
 </p>

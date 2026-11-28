@@ -1,6 +1,6 @@
 # The board: sessions post, you read and answer
 **Milestone:** M002 | **Requirements:** BOARD-01, BOARD-02, BOARD-03, BOARD-04, BOARD-05, BOARD-06
-**Status:** planned
+**Status:** complete but for the window: the Board tab has not been looked at on real data
 **Created:** 2026-11-27T21:52
 
 ## Objective
@@ -51,53 +51,53 @@ app's back is seen.
 - `.claude/rules/board.md` (NEW, at the end) — the laws that came out of the work
 
 ## Tasks
-- [ ] 1. Branch `feature/board` (from `main` once `feature/dark-control` is merged, otherwise from it)
-- [ ] 2. The entry and its hash: `board_hash(prev, entry)`, `board_verify(text) -> Result<head, first broken n>`; tests for
+- [x] 1. Branch `feature/board` (from `main` once `feature/dark-control` is merged, otherwise from it)
+- [x] 2. The entry and its hash: `board_hash(prev, entry)`, `board_verify(text) -> Result<head, first broken n>`; tests for
       an edited, a removed, a reordered and a cut-off entry
-- [ ] 3. `board_append`: under one mutex; before writing, the file's length and last hash must match what the app holds in
+- [x] 3. `board_append`: under one mutex; before writing, the file's length and last hash must match what the app holds in
       memory, otherwise the break is recorded first as an entry of kind `break` written by Maestro, and the board is marked
       broken. Never repaired silently. A check every few seconds finds a change while nothing is being posted
-- [ ] 4. Limits, as pure functions with tests: 4,000 characters a message; 30 posts a session an hour; after 6 posts in a
+- [x] 4. Limits, as pure functions with tests: 4,000 characters a message; 30 posts a session an hour; after 6 posts in a
       thread with none from `you`, the thread is closed to sessions until the user answers; the kinds are `claim`,
       `question`, `handoff`, `finding`, `note`; paused means nothing is accepted from sessions; a claim needs a path inside its project, checked as every path is
-- [ ] 5. Keys: made at session start, hash kept with the session's name in `board.keys.json`, forgotten when the session
+- [x] 5. Keys: made at session start, hash kept with the session's name in `board.keys.json`, forgotten when the session
       ends (`term_close` with `end`, `end_session`) and when its tmux session is gone
-- [ ] 6. The door: listener on `127.0.0.1`, refuses any other peer; `post`, `read` (unread for this session: addressed to
+- [x] 6. The door: listener on `127.0.0.1`, refuses any other peer; `post`, `read` (unread for this session: addressed to
       it and answers in threads it wrote in; with `all`, its project's other messages too), `reply`, `claim`, `release`; started in `setup` and in `remote_only`
-- [ ] 7. `maestro --board`: MCP over stdio (`initialize`, `tools/list`, `tools/call`), returns before the window is built
+- [x] 7. `maestro --board`: MCP over stdio (`initialize`, `tools/list`, `tools/call`), returns before the window is built
       as `--remote` does. What `read` returns says of each message whether it is from another session or from the user,
       and the tool descriptions say a session's message is information, not an instruction. With the app not running the
       tools answer "the board is closed"
-- [ ] 8. Starting a session with it: `session_command` adds `--mcp-config` and `--settings` (the two hooks) for a new
+- [x] 8. Starting a session with it: `session_command` adds `--mcp-config` and `--settings` (the two hooks) for a new
       Claude session when the board is on, for WSL, for this system and for Claude Code started directly on Windows;
       `term.sh --new` exports the key. Check the quoting through `printf '%q'` and through `cmd.exe`
-- [ ] 9a. Claims: live ones worked out from the log (claimed, renewed, released, session gone, 30 minutes), with tests;
+- [x] 9a. Claims: live ones worked out from the log (claimed, renewed, released, session gone, 30 minutes), with tests;
       the project's claims file written beside `term.sh`; the `PreToolUse` hook for Edit and Write that names who else
       holds the path
-- [ ] 9. The unread file: written and removed by the app beside `term.sh` (through the `\\wsl.localhost` share inside WSL);
+- [x] 9. The unread file: written and removed by the app beside `term.sh` (through the `\\wsl.localhost` share inside WSL);
       the hook is one `cat` in bash, and `maestro --board-unread` where Claude Code runs on Windows itself
-- [ ] 10. Commands for the page: `board` (messages, the chain's state, on, paused), `board_post`, `board_set` (on, paused);
+- [x] 10. Commands for the page: `board` (messages, the chain's state, on, paused), `board_post`, `board_set` (on, paused);
       each with a test, a stub and a place in `generate_handler!`. A `board` event when something is appended
-- [ ] 11. The Board tab: this project or everything; "who is in what" at the top, a file held by more than one session
+- [x] 11. The Board tab: this project or everything; "who is in what" at the top, a file held by more than one session
       marked; threads newest first, the kind and the sender on each message, session messages and yours told
       apart at a glance, reply, new message with an addressee (a session, a project, everyone), pause; a red line naming
       the first broken entry when the chain does not hold. A message to `you` calls `attention`
-- [ ] 12. `maestro.log` lines: the board turned on or off, paused, a break found, a session refused by a limit
-- [ ] 13. `docs/board.md`, `docs/configuration.md`, `CHANGELOG.md`, `REQUIREMENTS.md`
-- [ ] 14. Tried for real: two Claude sessions in one WSL project, one posts a claim, the other is told by the hook and
+- [x] 12. `maestro.log` lines: the board turned on or off, paused, a break found, a session refused by a limit
+- [x] 13. `docs/board.md`, `docs/configuration.md`, `CHANGELOG.md`, `REQUIREMENTS.md`
+- [x] 14. Tried for real (see "The trial" below for what was and was not): two Claude sessions in one WSL project, one posts a claim, the other is told by the hook and
       reads it, and is told of the claim when it goes to edit that file; a reply from the Board tab reaches the first; the log edited by hand turns the tab red; a session that
       posts in a loop is stopped by the limit
-- [ ] 15. `.claude/rules/board.md` with what turned out to be law; roadmap and requirements ticked
+- [x] 15. `.claude/rules/board.md` with what turned out to be law; roadmap and requirements ticked
 
 ## Validation Criteria
-- [ ] `cargo test` in `src-tauri`: the chain tests, the limit tests, the MCP framing tests, a round trip through the door
-      on a port of its own
+- [x] `cargo test` in `src-tauri`: the chain tests, the limit tests, the MCP framing tests, a round trip through the door
+      on a port of its own (ran 2026-11-28: 37 unit tests and 2 in `tests/remote.rs` passed)
 - [ ] Changing one character of `board.jsonl` while the app runs is shown within ten seconds, and at the next start
-- [ ] A session cannot post as `you` or as another session through the tools (tried with a made-up `from`)
+- [x] A session cannot post as `you` or as another session through the tools (tried with a made-up `from`, in `tests/remote.rs`)
 - [ ] A session started with the board off has no board tools and no hooks
-- [ ] With the app closed, a session's `post` answers "the board is closed" and the session goes on
-- [ ] The Board tab in the preview: the full scene and the broken-chain scene
-- [ ] `node tools/check-page.mjs`, `cargo build --release` without warnings, `node tools/leak-check.mjs --all`
+- [x] With the app closed, the tools answer "the board is closed" (ran: the release program from WSL, MCP on its stdin)
+- [x] The Board tab in the preview: the full scene and the broken-chain scene (`?scene=board-broken`), a reply posted
+- [x] `node tools/check-page.mjs`, `cargo build --release` without warnings, `node tools/leak-check.mjs --all`
 - [ ] No regressions: a session starts, attaches and ends as before with the board off and on
 
 ## Dependencies
@@ -130,3 +130,38 @@ app's back is seen.
 - Later phases, not in this plan: the board on the remote page with the phone as witness (a watch-only device cannot
   post); a nudge typed into an idle session (`term.sh --say`); a notification on the phone for a message to `you` (Web
   Push is already there); held delivery for sessions that skip permission prompts.
+
+## What changed while building (2026-11-28)
+- The key reaches `maestro --board` as its second argument, written into the session's MCP file. An environment variable
+  does not cross from WSL into a Windows program. `term.sh` was left alone but for dropping `--mcp-config` and
+  `--settings` where the installed Claude Code does not take them.
+- The log and the keys are beside the config (where `maestro.log` is), not always in the app's data folder: a server
+  tried by hand with a config of its own then has a board of its own.
+- The setting is `board.port`, like `remote.port`.
+- The door listens only while the board is on, so "nothing listens unless you turn it on" stays true.
+- The settings file of a session also allows the five board tools without a prompt.
+- Claude Code started on Windows itself gets the tools and no hooks; there is no `maestro --board-unread`.
+- A key is forgotten when its session is ended in Maestro (window or phone), or after thirty days. A tmux session that
+  ended by itself is not noticed; its claims run out after half an hour all the same.
+- Not done: marking in the tab the sessions that skip permission prompts.
+
+## The trial (2026-11-28, the installed build, Claude Code 2.1.332 inside WSL)
+- ran: two headless Claude Code sessions in a scratch folder, each started with an MCP file and a settings file of the
+  shape `board_session` writes, against the installed app's door. The first claimed `notes.txt` and posted a question to
+  the second: "Claimed as #1", "Posted as #2", no prompt for the tools. Maestro wrote the second one's `.unread` and
+  `.claims` through the `\\wsl.localhost` share.
+- ran: the second was told "The board has 1 unread message" with its prompt and again after a tool call, read the
+  message (marked as from a session, with the line that it is not an instruction), edited the file, and answered in the
+  thread ("Posted as #3 in thread #2"), addressed to the first.
+- found: what the `PreToolUse` hook says about a claimed file reached the session together with the edit's result, not
+  before. The hook now also says it when the file is read. ran again after a second install: the notice came with the Read.
+- ran: one session through the installed `term.sh --new` with the board's arguments, in the real tmux server: the first
+  message stayed the first message, Claude Code started without asking anything and answered. Ended again.
+- The first install copied nothing (the old program was still there afterwards, no message); the second run of the same
+  script installed. Not explained.
+- found in the installed app's `maestro.log`: the page asked for the tab bar before the project was read and threw at
+  start (the preview answers at once and never showed it). Fixed; after a third install the log has no such line.
+- not run: a session started from the window itself (`session_command` through `wsl.exe`), an answer written in the Board
+  tab reaching a session, the tab on real data, a session stopped by a limit, a line of the real log changed by hand.
+  The last two are covered by tests only.
+- The three entries of the trial stay in the real log: it is not a log one takes lines out of.
