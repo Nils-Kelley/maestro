@@ -24,6 +24,7 @@ Maestro keeps one file, `maestro.config.json`. The app writes it; you rarely edi
 | `projects[].wslRoot`, `distro` | The folder as WSL sees it, and the distro (WSL projects) |
 | `projects[].claudeHome`, `memoryDir` | Claude's own folder and the project's memory folder |
 | `projects[].favorite` | Listed first, with one-click start buttons |
+| `projects[].dev` | The command that starts the project's dev server, when it is not the `dev` (or `start`, or `serve`) script of its `package.json`: for example `cd web && npm run dev`. Set by clicking the command under Dev servers on the home screen. |
 | `projects[].audits` | Extra folders whose `.md` and `.txt` files appear under Audits |
 | `projects[].kit` | Optional: a script that answers the Ship and Checks screens ([kit.md](kit.md)) |
 

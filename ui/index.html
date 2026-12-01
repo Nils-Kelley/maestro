@@ -216,7 +216,7 @@ label.chk { display: inline-flex; gap: 8px; align-items: center; color: var(--di
 #claude { display: none; min-height: 0; }
 #body.claude { grid-template-columns: minmax(0, 1fr); } #body.claude #list, #body.claude #view { display: none; }
 #body.claude #claude { display: grid; grid-template-rows: auto minmax(0, 1fr); }
-.km { --k: 217, 163, 106; display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 6px; color: rgb(var(--k)); background: rgba(var(--k), 0.13); border: 1px solid rgba(var(--k), 0.3); flex: none; } .km.ubuntu { --k: 240, 139, 74; } .km.powershell { --k: 91, 156, 240; } .km svg { width: 12px; height: 12px; display: block; }
+.km { --k: 217, 163, 106; display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 6px; color: rgb(var(--k)); background: rgba(var(--k), 0.13); border: 1px solid rgba(var(--k), 0.3); flex: none; } .km.ubuntu { --k: 240, 139, 74; } .km.powershell { --k: 91, 156, 240; } .km.dev { --k: 62, 207, 114; } .km svg { width: 12px; height: 12px; display: block; }
 .cdock { display: grid; gap: 7px; padding: 8px 12px 7px; border-bottom: 1px solid var(--line); min-width: 0; }
 .cdock .tabs { display: flex; gap: 6px; min-width: 0; overflow-x: auto; scrollbar-width: none; } .cdock .tabs::-webkit-scrollbar { display: none; }
 .stab { flex: 1 1 0; min-width: 170px; max-width: 320px; display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; gap: 8px; align-items: center; background: var(--raise); border: 1px solid var(--line); border-left: 3px solid #46505e; border-radius: 8px; color: var(--ink2); font: inherit; font-size: 12.5px; padding: 5px 6px 5px 8px; cursor: pointer; text-align: left; position: relative; }
@@ -275,6 +275,14 @@ label.chk { display: inline-flex; gap: 8px; align-items: center; color: var(--di
 /* the home screen's command line: give a task without leaving the screen */
 #dispatch { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; gap: 9px; align-items: center; margin: 0; }
 #dispatch input.in { width: 100%; background: none; border: 0; padding: 4px 2px; font: 400 16px/1.4 var(--disp); letter-spacing: -0.008em; caret-color: var(--accent); } #dispatch input.in::placeholder { color: var(--faint); }
+.devs { display: grid; grid-template-columns: minmax(80px, max-content) minmax(0, 1fr) auto; gap: 7px 14px; align-items: center; }
+.devs .n { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 220px; } .devs .c { min-width: 0; } .devs .a { display: inline-flex; gap: 6px; align-items: center; justify-content: flex-end; } .devs .act { padding: 3px 10px; }
+.devcmd { display: block; background: none; border: 0; padding: 2px 0; color: var(--dim); font: inherit; cursor: pointer; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; } .devcmd:hover, .devcmd:hover code { color: var(--fg); } .devcmd.none { color: var(--faint); }
+.devform { display: flex; gap: 6px; margin: 0; } .devform .in { flex: 1; min-width: 0; font-family: var(--mono); }
+.devs .act[aria-pressed="true"] { border-color: var(--accent); color: var(--fg); }
+.devlogw { grid-column: 1 / -1; position: relative; margin: 0 0 8px; } .devlogw > .act { position: absolute; top: 7px; right: 16px; opacity: 0; transition: opacity 0.12s; } .devlogw:hover > .act, .devlogw > .act:focus-visible { opacity: 1; }
+.devlog { max-height: 320px; min-height: 54px; overflow: auto; background: rgba(0, 0, 0, 0.3); border: 1px solid var(--line); border-radius: 8px; padding: 9px 12px; font: 12px/1.55 var(--mono); color: var(--ink2); white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; -webkit-user-select: text; cursor: text; }
+.devst { display: inline-flex; gap: 7px; align-items: center; color: var(--ink2); font-size: 12.5px; margin-right: 4px; white-space: nowrap; }
 #dispatch .km { width: 24px; height: 24px; border-radius: 7px; } #dispatch .km svg { width: 14px; height: 14px; } #dispatch .act { padding: 5px 14px; }
 .pane .hint { color: var(--faint); font-size: 12px; margin: 8px 0 0 33px; }
 .agent:hover { border-top-color: var(--line2); border-right-color: var(--line2); border-bottom-color: var(--line2); }
@@ -567,7 +575,9 @@ async function gitShowTreeFile(path) {
 function gitReset() { clearTimeout(G.timer); Object.assign(G, { repos: null, repo: null, sub: 'changes', status: null, log: null, sel: null, commit: null, open: new Set(['']), tree: {}, sig: '', at: 0 }); }
 // ---- the console: Claude Code, Ubuntu and PowerShell sessions, from every project, as tabs and tiles ----
 const CC = { list: [], active: null, n: 0, draft: '', running: [], at: 0, layout: localStorage.getItem('layout') == null ? 0 : Number(localStorage.getItem('layout')), launch: false, proj: null, restored: false, sig: '', left: new Set(), since: Date.now(), adopting: false };
-const KINDS = { claude: 'Claude Code', ubuntu: WIN ? 'Ubuntu' : 'Shell', powershell: 'PowerShell' };
+const KINDS = { claude: 'Claude Code', ubuntu: WIN ? 'Ubuntu' : 'Shell', powershell: 'PowerShell', dev: 'Dev server' };
+// a session that is still running comes back as what it is: Claude Code, a dev server, or else a shell
+const kindOf = (k) => (k === 'claude' || k === 'dev' ? k : 'ubuntu');
 const SIGNIN = WIN ? 'when Windows starts' : 'when you sign in';
 const TERM_THEME = { background: 'rgba(0,0,0,0)', foreground: '#e6e9ee', cursor: '#5cc8ff', cursorAccent: '#0a0d12', selectionBackground: 'rgba(92,200,255,0.3)', black: '#1b2028', brightBlack: '#5a6270', red: '#f0605f', brightRed: '#ff8f8a', green: '#3ecf72', brightGreen: '#74e39a', yellow: '#f0b429', brightYellow: '#ffd166', blue: '#5b9cf0', brightBlue: '#8fbcff', magenta: '#c4a7ff', brightMagenta: '#dcc8ff', cyan: '#5cc8ff', brightCyan: '#9be0ff', white: '#c0c6cf', brightWhite: '#ffffff' };
 const ccGet = (id) => CC.list.find((x) => x.id === id);
@@ -620,6 +630,7 @@ const KICON = {
   claude: '<svg viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M6 1.2v9.6M1.2 6h9.6M2.6 2.6l6.8 6.8M9.4 2.6L2.6 9.4" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"/></svg>',
   ubuntu: '<svg viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M8.6 3.7C8.1 3 7.2 2.6 6 2.6c-1.5 0-2.5.7-2.5 1.7 0 2.3 5 1.1 5 3.4 0 1-1 1.7-2.5 1.7-1.2 0-2.2-.5-2.7-1.2M6 1v10" stroke="currentColor" stroke-width="1.25" stroke-linecap="round"/></svg>',
   powershell: '<svg viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M2.4 3l3.6 3-3.6 3M6.8 9.4h3" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  dev: '<svg viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M4.2 2.9v6.2L9.3 6z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg>',
 };
 const kindMark = (k) => `<span class="km ${k}">${KICON[k] || KICON.powershell}</span>`;
 const CHEV = '<svg width="9" height="9" viewBox="0 0 9 9" fill="none" aria-hidden="true"><path d="M1.5 3l3 3 3-3" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -725,8 +736,8 @@ function drawDock() {
 }
 // ending from a tab: a running session asks once more, so a slip does not stop an agent mid-task
 function ccCloseTab(id) { const x = ccGet(id); if (!x) return; if (!x.live || (CC.arm && CC.arm.id === id && Date.now() < CC.arm.until)) { CC.arm = null; return ccEnd(id, true); } CC.arm = { id, until: Date.now() + 4000 }; drawDockTabs(); setTimeout(() => { if (CC.arm && CC.arm.id === id && Date.now() >= CC.arm.until) { CC.arm = null; drawDockTabs(); } }, 4100); }
-async function ccRefresh() { try { CC.running = await invoke('term_list'); CC.at = Date.now(); } catch (_) { CC.running = []; } if (tab === 'claude' && (CC.launch || !CC.list.length)) drawLauncher(); }
-// kind: claude | ubuntu | powershell · o: { mode: new|continue|resume|attach, session, prompt, label, name, proj, project, quiet }
+async function ccRefresh() { try { CC.running = await invoke('term_list'); CC.at = Date.now(); } catch (_) { CC.running = []; } if (tab === 'claude' && (CC.launch || !CC.list.length)) drawLauncher(); drawDevs(); }
+// kind: claude | ubuntu | powershell | dev (the project's dev server; its command is the app's to find) · o: { mode: new|continue|resume|attach, session, prompt, label, name, proj, project, quiet }
 async function ccStart(kind, o = {}) {
   if (typeof Terminal === 'undefined') return say('The terminal part of the app did not load', 'bad');
   const mode = o.mode || 'new'; const text = (o.prompt || '').trim(); const proj = o.proj != null ? o.proj : ccProj(); const project = o.project || PROJ.names[proj] || D.project.name;
@@ -734,7 +745,7 @@ async function ccStart(kind, o = {}) {
   const tile = document.createElement('div'); tile.className = 'tile'; tile.dataset.id = id; tile.innerHTML = '<div class="thead"></div><div class="tbody"><div class="term"></div></div>'; $('.cgrid').appendChild(tile);
   const { term, fit } = makeTerm($('.term', tile), ccChord);
   const label = o.label || (kind !== 'claude' ? KINDS[kind] : mode === 'continue' ? 'Continued session' : text ? text.replace(/\s+/g, ' ').slice(0, 60) : 'Claude');
-  const x = { id, tile, head: $('.thead', tile), body: $('.tbody', tile), term, fit, kind, live: true, keeps: kind !== 'powershell' && !(mode !== 'attach' && PROJ.native && PROJ.native[proj]), name: o.name || '', project, label, at: new Date(), lastOut: Date.now(), unseen: false, bell: false, done: false, was: 'working', typing: '', asked: text, named: !!(o.label || text || mode !== 'new') };
+  const x = { id, tile, head: $('.thead', tile), body: $('.tbody', tile), term, fit, kind, proj: mode === 'attach' ? null : proj, live: true, keeps: kind !== 'powershell' && !(mode !== 'attach' && PROJ.native && PROJ.native[proj]), name: o.name || '', project, label, at: new Date(), lastOut: Date.now(), unseen: false, bell: false, done: false, was: 'working', typing: '', asked: text, named: !!(o.label || text || mode !== 'new') };
   CC.list.push(x); CC.draft = ''; if (!o.quiet || !CC.active) { CC.active = id; CC.launch = false; }
   new ResizeObserver(() => ccFit(x)).observe(x.body);
   drawClaude(); await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))); ccFit(x); if (!o.quiet && tab === 'claude') term.focus();
@@ -842,7 +853,7 @@ function ccSay(id, text) {
 }
 // One sentence for all of them: "5 sessions: 1 wants you, 2 working, 1 finished".
 function deckLine() { const n = { needs: 0, working: 0, finished: 0 }; let live = 0; for (const x of CC.list) { const st = stateOf(x); if (x.live) live++; if (st in n) n[st]++; } const parts = [n.needs ? `${n.needs} want${n.needs === 1 ? 's' : ''} you` : '', n.working ? `${n.working} working` : '', n.finished ? `${n.finished} finished` : ''].filter(Boolean); return !CC.list.length ? 'none running' : `${live} open${parts.length ? ': ' + parts.join(', ') : ', all quiet'}`; }
-setInterval(() => { if (tab === 'claude' && CC.list.length) { drawDockTabs(); if (CC.layout === 0 && !CC.launch) drawOverview(); } else if (tab === 'all' && $('#agents')) drawAgents(); }, 1000);
+setInterval(() => { if (tab === 'claude' && CC.list.length) { drawDockTabs(); if (CC.layout === 0 && !CC.launch) drawOverview(); } else if (tab === 'all' && $('#agents')) { drawAgents(); drawDevs(); } }, 1000);
 // the same, one line each, on the home screen
 function drawAgents() { const el = $('#agents'); if (!el) return; drawDeck(el, 'No session is running. Give a task above, or open the Console for a terminal.'); const ln = $('#deckline'); if (ln) { const t = deckLine(); if (ln.textContent !== t) ln.textContent = t; } }
 function drawClaude() { if (!$('.cdock')) return; if (Date.now() - CC.at > 8000) { CC.at = Date.now(); ccRefresh(); } drawDock(); ccLayout(); drawLauncher(); }
@@ -861,7 +872,7 @@ async function ccAdopt() {
     await ccRefresh(); if (CC.list.some((x) => x.live && x.keeps && !x.name)) return;
     const have = new Set(CC.list.map((x) => x.name).filter(Boolean));
     const fresh = (CC.running || []).filter((r) => !have.has(r.name) && !CC.left.has(r.name) && r.created * 1000 > CC.since - 5000).slice(0, 6);
-    for (const r of fresh) await ccStart(r.kind === 'claude' ? 'claude' : 'ubuntu', { mode: 'attach', name: r.name, label: r.label || r.name, project: r.path.split('/').pop(), quiet: true });
+    for (const r of fresh) await ccStart(kindOf(r.kind), { mode: 'attach', name: r.name, label: r.label || r.name, project: r.path.split('/').pop(), quiet: true });
     if (fresh.length) say(fresh.length === 1 ? `${fresh[0].label || 'A session'} was started from another device: see Console` : `${fresh.length} sessions were started from another device: see Console`, 'ok');
   } catch (_) {} finally { CC.adopting = false; }
 }
@@ -876,6 +887,7 @@ function actions() {
   add('Continue the last Claude Code session', 'Pick up the most recent conversation here', () => { setTab('claude'); ccStart('claude', { mode: 'continue' }); });
   add(WIN ? 'New Ubuntu terminal' : 'New shell', WIN ? 'A shell in WSL, in this project' : 'Your shell, in this project', () => { setTab('claude'); ccStart('ubuntu'); });
   if (WIN) add('New PowerShell terminal', 'Windows PowerShell, in this project', () => { setTab('claude'); ccStart('powershell'); });
+  { const dv = (DEV.list || [])[PROJ.current]; if (dv && dv.command) add('Start the dev server', `${dv.command}, in this project`, () => devStart(PROJ.current)); }
   add('New memory', 'Write a fact the agent keeps', () => newForm('memory'));
   add('New skill', 'Write a procedure the agent can follow', () => newForm('skill'));
   for (const [k, t] of TABS) if (k !== 'all') add(`Go to ${t}`, 'Open that view', () => setTab(k));
@@ -901,7 +913,90 @@ function actions() {
   return A;
 }
 function runAction(it) { $('#q').value = ''; sel = 0; search(); drawList(); Promise.resolve().then(it.run).catch((e) => say(String(e), 'bad')); }
+// Dev servers: one for each project, started from the home screen as a session of its own. The command is the project's
+// (the dev script of its package.json) unless one was set here; the app finds it, the page only names the project.
+const DEV = { list: null, at: 0, edit: null, open: new Set(), logs: {} };
+// A log line as HTML: the colours a program printed (the usual 16, the 256 and the full ones, bold and dim) kept, every other
+// terminal sequence dropped. What is in force at the end of one line carries into the next.
+const ANSI16 = ['#5c6370', '#e06c75', '#98c379', '#e5c07b', '#61afef', '#c678dd', '#56b6c2', '#c8ccd4', '#7f848e', '#f0858d', '#b1d89a', '#f0d399', '#84c0f5', '#d695e8', '#7fd0da', '#ffffff'];
+const ansi256 = (n) => { n = n | 0; if (n < 16) return ANSI16[n]; if (n > 231) { const g = 8 + (n - 232) * 10; return `rgb(${g},${g},${g})`; } n -= 16; const c = (v) => (v ? 55 + v * 40 : 0); return `rgb(${c(Math.floor(n / 36))},${c(Math.floor(n / 6) % 6)},${c(n % 6)})`; };
+function ansi() {
+  let st = {};
+  return (line) => { const parts = String(line).split(/\x1b\[([0-9;]*)m/); let out = '';
+    for (let k = 0; k < parts.length; k++) {
+      if (k % 2) { const c = parts[k].split(';').map(Number); for (let j = 0; j < c.length; j++) { const v = c[j]; if (!v) st = {}; else if (v === 1) st.b = 1; else if (v === 2) st.d = 1; else if (v === 22) { st.b = 0; st.d = 0; } else if (v >= 30 && v <= 37) st.f = ANSI16[v - 30]; else if (v >= 90 && v <= 97) st.f = ANSI16[v - 82]; else if (v === 39) st.f = ''; else if (v === 38 && c[j + 1] === 5) { st.f = ansi256(c[j + 2]); j += 2; } else if (v === 38 && c[j + 1] === 2) { st.f = `rgb(${c[j + 2] | 0},${c[j + 3] | 0},${c[j + 4] | 0})`; j += 4; } else if (v === 48 && c[j + 1] === 5) j += 2; else if (v === 48 && c[j + 1] === 2) j += 4; } }
+      else if (parts[k]) { const t = esc(parts[k].replace(/\x1b\][^\x07\x1b]*(\x07|\x1b\\)|\x1b\[[0-9;?]*[A-Za-z]|\x1b./g, '')); const css = (st.f ? `color:${st.f};` : '') + (st.b ? 'font-weight:600;' : '') + (st.d ? 'opacity:.6;' : ''); out += css && t ? `<span style="${css}">${t}</span>` : t; }
+    } return out; };
+}
+// The log of a project's dev server, under its row. A session that lives in tmux is asked there (the terminal in this window
+// only holds its screen): when it has printed something since, and now and then for one this window does not show. One that
+// runs on Windows itself is read off its terminal here.
+function devLines(x) { const b = x.term.buffer.active, out = []; for (let n = Math.max(0, b.length - 1500); n < b.length; n++) { const ln = b.getLine(n); if (!ln) continue; const t = ln.translateToString(true); if (ln.isWrapped && out.length) out[out.length - 1] += t; else out.push(t); } while (out.length && !out[out.length - 1].trim()) out.pop(); return out; }
+function devLogDraw(i) {
+  const el = $(`#devs .devlog[data-i="${i}"]`), L = DEV.logs[i]; if (!el) return; const html = L && L.html != null ? L.html : null;
+  const body = html == null ? '<span class="dim">Reading…</span>' : html || '<span class="dim">Nothing printed yet.</span>'; if (el._body === body) return;
+  const stick = el._body == null || el.scrollHeight - el.scrollTop - el.clientHeight < 28; el._body = body; el.innerHTML = body; if (stick) el.scrollTop = el.scrollHeight;
+}
+function devLogTick() {
+  for (const i of DEV.open) {
+    const { x, away } = devOf(i); const name = x ? x.name : away ? away.name : ''; const L = DEV.logs[i] || (DEV.logs[i] = { at: 0 }); const now = Date.now();
+    if (!x && !away) continue;
+    if (!name) { if (x && !x.keeps) { L.html = devLines(x).map(esc).join('\n'); devLogDraw(i); } continue; }
+    const due = L.name !== name || (x && x.lastOut > L.at ? now - L.at > 600 : now - L.at > (x ? 6000 : 3000)); if (L.busy || !due) continue;
+    L.busy = true; invoke('dev_log', { name }).then((t) => { const a = ansi(); L.html = String(t || '').replace(/^(\s*\n)+/, '').split('\n').map(a).join('\n'); L.name = name; devLogDraw(i); }).catch(() => {}).finally(() => { L.at = now; L.busy = false; });
+  }
+}
+function devLog(i) { if (DEV.open.has(i)) DEV.open.delete(i); else DEV.open.add(i); drawDevs(); }
+async function devLoad(force) { if (!force && DEV.list && Date.now() - DEV.at < 15000) return; DEV.at = Date.now(); try { DEV.list = (await invoke('dev_servers')) || []; } catch (_) { DEV.list = DEV.list || []; } drawDevs(); }
+// a project's dev server: the session of this window that is one (x), or one still running that this window does not show (away)
+function devOf(i) { const d = (DEV.list || [])[i] || {}; const run = (CC.running || []).filter((r) => r.kind === 'dev' && d.path && r.path.replace(/[\\/]+$/, '') === d.path); const names = new Set(run.map((r) => r.name)); const x = CC.list.find((y) => y.kind === 'dev' && y.live && (y.proj === i || (y.name && names.has(y.name)))); return { d, x, away: x ? null : run[0] || null }; }
+// read off a dev server's terminal: the address it said it answers at, and whether it has stopped (the shell it leaves behind says so)
+function devRead(x) {
+  if (Date.now() - (x.devAt || 0) < 900) return x; x.devAt = Date.now(); const b = x.term.buffer.active, lines = [];
+  for (let n = Math.max(0, b.length - 400); n < b.length; n++) { const ln = b.getLine(n); const t = ln ? ln.translateToString(true) : ''; if (t.trim()) lines.push(t); }
+  if (!x.url) for (const t of lines) { const m = /https?:\/\/(localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1?\])(:\d{2,5})?/.exec(t); if (m) { x.url = m[0].replace(/0\.0\.0\.0|\[::\]/, 'localhost'); break; } }
+  const tail = lines.slice(-4); x.stopped = tail.some((t) => t.includes('The dev server stopped.')) || /^PS .*>\s*$/.test(tail[tail.length - 1] || ''); return x;
+}
+// what is being typed as a command survives the pane being drawn again
+function devKeep() { const n = $('#devcmd'); if (n && DEV.edit && Number(n.closest('form').dataset.i) === DEV.edit.i) Object.assign(DEV.edit, { value: n.value, focus: document.activeElement === n, at: n.selectionStart }); }
+function drawDevs() {
+  const el = $('#devs'); if (!el) return; devKeep();
+  const order = [...projOrder().favs, ...projOrder().rest]; const E = DEV.edit;
+  const rows = !DEV.list ? [] : order.filter((i) => { const o = devOf(i); return o.d.command || o.x || o.away || i === PROJ.current || (E && E.i === i); });
+  let running = 0;
+  const html = rows.map((i) => {
+    const { d, x, away } = devOf(i); const r = x ? devRead(x) : null; const up = (x && !r.stopped) || away; if (up) running++;
+    const cmd = E && E.i === i ? `<form class="devform" data-i="${i}"><input class="in" id="devcmd" placeholder="npm run dev" autocomplete="off" spellcheck="false" aria-label="The command that starts the dev server of ${esc(PROJ.names[i])}"><button class="act go" type="submit">Save</button><button class="act" type="button" data-devedit="">Cancel</button></form>`
+      : d.command ? `<button class="devcmd" data-devedit="${i}" title="${d.from === 'config' ? 'Set by you. Click to change it; saved empty, it goes back to what the project itself says' : `Read from ${esc(d.from)}. Click to use another command`}"><code>${esc(d.command)}</code></button>`
+      : `<button class="devcmd none" data-devedit="${i}">No dev script found here. Set a command…</button>`;
+    const open = DEV.open.has(i) && (x || away); const logs = `<button class="act" data-devlog="${i}" aria-pressed="${!!open}" title="What it has printed, here under its row">Logs</button><button class="act" data-devshow="${i}" title="Its terminal, in the Console">Console</button>`;
+    const acts = up ? `<span class="devst"><i class="sd finished"></i>${x ? 'running' : 'running, not on screen'}</span>${r && r.url ? `<button class="act" data-devopen="${esc(r.url)}" title="Open it in the browser">${esc(r.url.replace(/^https?:\/\//, ''))} ↗</button>` : ''}${logs}<button class="act" data-devstop="${i}">Stop</button>`
+      : x ? `<span class="devst"><i class="sd ended"></i>stopped</span>${logs}<button class="act go" data-dev="${i}">Start again</button>`
+      : `<button class="act go" data-dev="${i}"${d.command ? '' : ' disabled title="Set a command first"'}>Start</button>`;
+    return `<span class="n" title="${esc(PROJ.roots[i] || '')}">${esc(PROJ.names[i])}</span><span class="c">${cmd}</span><span class="a">${acts}</span>${open ? `<div class="devlogw"><div class="devlog" data-i="${i}" tabindex="0" aria-label="What the dev server of ${esc(PROJ.names[i])} has printed"></div><button class="act" data-devcopy="${i}">Copy</button></div>` : ''}`;
+  }).join('');
+  const others = !DEV.list ? [] : order.filter((i) => !rows.includes(i));
+  el.hidden = !rows.length; const all = `<h2>Dev servers<span>${running ? `${running} running` : 'none running'}</span></h2><div class="devs">${html}</div>${others.length ? `<div class="row" style="margin-top:10px"><select class="in" id="devadd" aria-label="Set a dev server command for another project"><option value="">Another project…</option>${others.map((i) => `<option value="${i}">${esc(PROJ.names[i])}</option>`).join('')}</select><span class="dim">Listed here: projects with a dev script in their <code>package.json</code>, or a command you set.</span></div>` : ''}`;
+  if (el._sig !== all) {
+    el._sig = all; el.innerHTML = all;
+    const n = $('#devcmd'); if (n && E) { n.value = E.value || ''; if (E.focus) { n.focus(); try { n.setSelectionRange(E.at ?? n.value.length, E.at ?? n.value.length); } catch (_) {} } }
+    for (const i of DEV.open) devLogDraw(i);
+  }
+  devLogTick();
+}
+async function devAttach(i, r, quiet) { await ccStart('dev', { mode: 'attach', name: r.name, label: r.label || KINDS.dev, project: PROJ.names[i], quiet }); drawDevs(); }
+async function devStart(i) {
+  const { d, x, away } = devOf(i); if (x && !devRead(x).stopped) return devShow(i);
+  if (x) ccEnd(x.id, true); else if (away) return devAttach(i, away, true);
+  if (!d.command) return say('Say which command starts it first', 'bad');
+  delete DEV.logs[i]; DEV.open.add(i);
+  await ccStart('dev', { proj: i, quiet: true, label: KINDS.dev }); const made = CC.list[CC.list.length - 1]; drawAgents(); drawDevs();
+  if (made && made.live) say(`Dev server started in ${PROJ.names[i]}: ${d.command}`, 'ok');
+}
+function devShow(i) { const { x, away } = devOf(i); if (!x && !away) return; setTab('claude'); return x ? ccShow(x.id) : devAttach(i, away, false); }
+function devStop(i) { const { x, away } = devOf(i); const name = x ? x.name : away ? away.name : ''; if (name) CC.running = (CC.running || []).filter((r) => r.name !== name); if (x) ccEnd(x.id, true); else if (away) invoke('term_close', { id: '', name, end: true }).then(ccRefresh).catch((e) => say(String(e), 'bad')); drawDevs(); say(`Dev server of ${PROJ.names[i]} stopped`, 'ok'); }
 function drawHome() {
+  devKeep();
   // the screen is drawn afresh; what was being typed on it (a task, a reply) is carried over
   const typed = [...document.querySelectorAll('#task, #agents .reply input')].filter((n) => n.value || n === document.activeElement).map((n) => ({ key: n.id || n.closest('.reply').dataset.reply, value: n.value, focus: n === document.activeElement, at: n.selectionStart }));
   setTimeout(() => { for (const t of typed) { const n = t.key === 'task' ? $('#task') : $(`#agents .reply[data-reply="${t.key}"] input`); if (!n) continue; n.value = t.value; if (t.focus) { n.focus(); try { n.setSelectionRange(t.at, t.at); } catch (_) {} } } }, 0);
@@ -933,6 +1028,7 @@ function drawHome() {
     <section class="pane wide"><form id="dispatch">${kindMark('claude')}<input class="in" id="task" placeholder="Give Claude a task…" autocomplete="off" spellcheck="false" aria-label="A task for a new Claude Code session">${pickBtn('home', homeProj(), 'in')}<button class="act go" type="submit">Start</button></form>
       <div class="hint">Starts a Claude Code session in that project and keeps you here; it appears below. Leave it empty to open the Console.</div></section>
     <section class="pane wide"><h2>Sessions<span id="deckline">${deckLine()}</span></h2><div id="agents" class="cards"></div></section>
+    <section class="pane wide" id="devs" hidden></section>
     <section class="pane wide" id="phone"></section>
     <section class="pane"><h2>Needs you<span>${N.length ? `${N.length} to decide` : 'nothing to decide'}</span></h2>
       ${N.length ? N.map(([lvl, word, what, why, go]) => `<button class="need" data-go="${go}"><span class="st">${GLYPH[lvl]}${word}</span><span><b>${esc(what)}</b><span class="why">${esc(why)}</span></span><span class="go">open →</span></button>`).join('') : `<p class="lead" style="margin:0">${GLYPH.ok} Nothing here needs a decision.</p>`}
@@ -959,7 +1055,7 @@ function drawHome() {
     </div></section>
   </div>
   <p style="margin:16px 0 0"><label class="chk"><input type="checkbox" id="auto"> Start Maestro ${SIGNIN}</label></p>`;
-  drawAgents(); drawPhone(); if (Date.now() - (drawPhone.at || 0) > 30000) { drawPhone.at = Date.now(); remoteCheck(); }
+  drawAgents(); drawDevs(); devLoad(); drawPhone(); if (Date.now() - (drawPhone.at || 0) > 30000) { drawPhone.at = Date.now(); remoteCheck(); }
   requestAnimationFrame(() => requestAnimationFrame(() => document.querySelectorAll('[data-w]').forEach((el) => { el.style.width = el.dataset.w + '%'; })));
   invoke('autostart_get').then((on) => { const c = $('#auto'); if (c) c.checked = !!on; }).catch(() => {});
 }
@@ -1121,7 +1217,7 @@ async function reload() {
   D = d; if (D.empty) tab = 'projects'; else if (tab === 'setup' && !D.project.bare && !PLAN) tab = 'all'; fitTabs(); build(); drawTabs(); search(); staleLoad();
   const at = PROJ.names.indexOf(D.project.name); if (at >= 0) { PROJ.current = at; const pn = $('[data-pick="pj"] .pn'); if (pn) pn.textContent = PROJ.names[at]; } // the name shown is always the project whose files are on screen
 }
-async function drawProjects() { PROJ = await invoke('projects'); $('#proj').innerHTML = PROJ.names.length ? pickBtn('pj', PROJ.current) : ''; }
+async function drawProjects() { PROJ = await invoke('projects'); DEV.at = 0; $('#proj').innerHTML = PROJ.names.length ? pickBtn('pj', PROJ.current) : ''; }
 let FOUND = null;
 // star or unstar a project, from the Projects screen or from the Console's one-click list; whichever is on screen is drawn again
 async function setFav(i, on) { try { await invoke('set_favorite', { i, on }); await drawProjects(); if (tab === 'projects') drawProjectsPage(); drawDock(); if (tab === 'claude') drawLauncher(); say(on ? `${PROJ.names[i]} is a favourite` : `${PROJ.names[i]} is no longer a favourite`, 'ok'); } catch (err) { say(String(err), 'bad'); } }
@@ -1237,6 +1333,7 @@ document.addEventListener('auxclick', (e) => { const vt = e.button === 1 && e.ta
 document.addEventListener('change', (e) => {
   if (e.target.id === 'grepo') { const name = e.target.value; const repos = G.repos; gitReset(); G.repos = repos; G.repo = name; drawTabs(); return drawGit(); }
   if (e.target.id === 'updauto') return invoke('update_auto_set', { on: e.target.checked }).then((on) => { UPD.auto = !!on; say(on ? 'Maestro will check for updates when it starts' : 'Maestro will only check when you ask', 'ok'); }).catch((err) => { e.target.checked = !e.target.checked; say(String(err), 'bad'); });
+  if (e.target.id === 'devadd') { if (e.target.value !== '') { DEV.edit = { i: Number(e.target.value), value: '', focus: true }; drawDevs(); } return; }
   if (e.target.id === 'favadd') { if (e.target.value !== '') setFav(Number(e.target.value), true); return; }
   if (e.target.id === 'p-runs') return look(FOUND.typed, e.target.value);
   if (e.target.id === 'auto') invoke('autostart_set', { on: e.target.checked }).then((on) => { e.target.checked = !!on; say(on ? `Maestro will start ${SIGNIN}` : `Maestro will not start ${SIGNIN}`, 'ok'); }).catch((err) => { e.target.checked = !e.target.checked; say(String(err), 'bad'); }); });
@@ -1247,6 +1344,7 @@ document.addEventListener('submit', (e) => {
   if (e.target.closest('[data-board-post]')) { e.preventDefault(); return boardPost(e.target.closest('[data-board-post]')); }
   e.preventDefault(); const f = e.target;
   if (f.id === 'dispatch') { const text = $('#task').value.trim(); if (!text) { setTab('claude'); return ccLauncher(true); } const proj = homeProj(); $('#task').value = ''; return ccStart('claude', { prompt: text, proj, quiet: true }).then(() => { drawAgents(); say(`Started in ${PROJ.names[proj]}`, 'ok'); const t = $('#task'); if (t) t.focus(); }); }
+  if (f.classList.contains('devform')) { const i = Number(f.dataset.i), command = $('#devcmd').value.trim(); return invoke('set_dev', { i, command }).then(() => { DEV.edit = null; return devLoad(true); }).then(() => say(command ? `${PROJ.names[i]} starts its dev server with: ${command}` : `${PROJ.names[i]} is back to what the project itself says`, 'ok')).catch((err) => say(String(err), 'bad')); }
   if (f.dataset.reply) { const inp = $('input', f); const text = inp.value; inp.value = ''; return ccSay(f.dataset.reply, text); }
 });
 document.addEventListener('click', (e) => {
@@ -1269,13 +1367,20 @@ document.addEventListener('click', (e) => {
   if (t.closest('[data-cleave]')) return ccEnd(t.closest('[data-cleave]').dataset.cleave, false);
   if (t.closest('[data-cpop]')) return ccPop(t.closest('[data-cpop]').dataset.cpop);
   if (t.closest('[data-ckill]')) { e.stopPropagation(); const n = t.closest('[data-ckill]').dataset.ckill; return invoke('term_close', { id: '', name: n, end: true }).then(ccRefresh).catch((err) => say(String(err), 'bad')); }
-  if (t.closest('[data-cattall]')) { e.stopPropagation(); const here = new Set(CC.list.map((s) => s.name)); return (async () => { for (const r of (CC.running || []).filter((r) => !here.has(r.name))) await ccStart(r.kind === 'claude' ? 'claude' : 'ubuntu', { mode: 'attach', name: r.name, label: r.label || r.name, project: r.path.split('/').pop(), quiet: true }); ccLauncher(false); })(); }
-  if (t.closest('[data-catt]')) { const b = t.closest('[data-catt]'); return ccStart(b.dataset.kind === 'claude' ? 'claude' : 'ubuntu', { mode: 'attach', name: b.dataset.catt, label: b.dataset.label || b.dataset.catt, project: (b.dataset.path || '').split('/').pop() }); }
+  if (t.closest('[data-cattall]')) { e.stopPropagation(); const here = new Set(CC.list.map((s) => s.name)); return (async () => { for (const r of (CC.running || []).filter((r) => !here.has(r.name))) await ccStart(kindOf(r.kind), { mode: 'attach', name: r.name, label: r.label || r.name, project: r.path.split('/').pop(), quiet: true }); ccLauncher(false); })(); }
+  if (t.closest('[data-catt]')) { const b = t.closest('[data-catt]'); return ccStart(kindOf(b.dataset.kind), { mode: 'attach', name: b.dataset.catt, label: b.dataset.label || b.dataset.catt, project: (b.dataset.path || '').split('/').pop() }); }
   if (t.closest('[data-agent]')) { const id = t.closest('[data-agent]').dataset.agent; setTab('claude'); return ccShow(id); }
   if (t.closest('[data-csel]')) return ccShow(t.closest('[data-csel]').dataset.csel);
   if (t.closest('[data-clay]')) return ccSetLayout(Number(t.closest('[data-clay]').dataset.clay));
   if (t.closest('[data-claunch-close]')) return ccLauncher(false);
   if (t.closest('[data-claunch]')) return ccLauncher(!CC.launch);
+  if (t.closest('[data-devedit]')) { const v = t.closest('[data-devedit]').dataset.devedit; devKeep(); DEV.edit = v === '' ? null : { i: Number(v), value: ((DEV.list || [])[Number(v)] || {}).command || '', focus: true }; return drawDevs(); }
+  if (t.closest('[data-devopen]')) return invoke('dev_open', { url: t.closest('[data-devopen]').dataset.devopen }).catch((err) => say(String(err), 'bad'));
+  if (t.closest('[data-devlog]')) return devLog(Number(t.closest('[data-devlog]').dataset.devlog));
+  if (t.closest('[data-devcopy]')) { const el = $(`#devs .devlog[data-i="${t.closest('[data-devcopy]').dataset.devcopy}"]`); return copyText(el ? el.innerText : ''); }
+  if (t.closest('[data-devshow]')) return devShow(Number(t.closest('[data-devshow]').dataset.devshow));
+  if (t.closest('[data-devstop]')) return devStop(Number(t.closest('[data-devstop]').dataset.devstop));
+  if (t.closest('[data-dev]')) return devStart(Number(t.closest('[data-dev]').dataset.dev));
   if (t.closest('[data-cterm]')) { const b = t.closest('[data-cterm]'); return ccStart(b.dataset.cterm, b.dataset.p != null ? { proj: Number(b.dataset.p) } : {}); }
   if (t.closest('[data-cgo]')) return ccStart('claude', { prompt: $('#cprompt').value });
   if (t.closest('[data-ccont]')) return ccStart('claude', { mode: 'continue' });

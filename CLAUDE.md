@@ -3,7 +3,7 @@ A desktop console for Claude Code: every session side by side, what the agent re
 phone. Rust and Tauri 2, one Rust file and one page. Open source (MIT).
 
 ## Current State
-**Last updated:** 2026-11-28
+**Last updated:** 2026-11-30
 - Released: 0.4.1. Unreleased on `feature/blackout`: dark screens, a release name beside the Cargo version.
 - On `main` (not yet released): the computer's screens on a paired device with its pointer and keys, permissions device by
   device, a daily token change, "only the secure address", the window-drag fix.
@@ -20,6 +20,10 @@ phone. Rust and Tauri 2, one Rust file and one page. Open source (MIT).
   or a function the project no longer has is marked (`stale`). Ran against this project's own notes and in the preview.
   Its first install froze the window (the search ran on the window's thread, one `-e` per name); now off that thread and
   one pattern. Not yet looked at in the window on a large project.
+- Also on `feature/board`, not committed, installed on the maintainer's machine 2026-11-30: dev servers on the home
+  screen (a session of kind `dev`), with a log under each row.
+  Tests pass; the pane was tried in the preview and the tmux command in a tmux server of its own. Not tried in the
+  window, and not at all on a project that runs on Windows itself.
 
 ## Roadmap
 - [ ] M001: Takeover — see and use the computer's screens from a paired device
@@ -55,6 +59,13 @@ phone. Rust and Tauri 2, one Rust file and one page. Open source (MIT).
   - [ ] Phase 1: what a session read: its instructions, rules, memories and skills, and what each cost (LEARN-01)
   - [x] Phase 2: rules and memories that name what is no longer there (LEARN-02; built, not yet seen in the window)
   - [ ] Phase 3: the user's corrections in conversations, each offered as a law to accept or dismiss (LEARN-03)
+- [ ] M004: Dev servers — a project's dev server from the home screen
+  - [ ] Phase 1: start, stop and open, project by project (DEV-01)
+    - [x] The command: the project's `package.json`, or `dev` of the project in the config
+    - [x] A session of kind `dev`, in tmux where sessions live there, in PowerShell on Windows itself
+    - [x] The Dev servers pane on the home screen: start, show, stop, the address, set a command
+    - [x] The log under a row, read from tmux with its colours
+    - [ ] Tried in the window with a real project (WSL and Windows itself)
 
 ## Current Focus
 M001 → Phases 1 and 2 are built: the phone test of both, then a release.

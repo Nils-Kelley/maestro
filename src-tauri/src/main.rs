@@ -1411,6 +1411,78 @@ fn set_project(i: usize, cur: State<Cur>, window: tauri::WebviewWindow) -> Resul
     Ok(())
 }
 
+// ---- dev servers: the command that runs a project while it is worked on, started from the home screen as a session ----
+/// The command that starts a project's dev server and where it comes from: "config" (the project's `dev` in
+/// maestro.config.json), or the file it was read out of. None where nothing says.
+fn dev_command(entry: &Value) -> Option<(String, &'static str)> {
+    let set = one_line(entry["dev"].as_str().unwrap_or(""));
+    if !set.is_empty() { return Some((set, "config")); }
+    let root = entry["root"].as_str().unwrap_or("");
+    if root.is_empty() { None } else { dev_found(Path::new(root)) }
+}
+/// What the folder itself says: the `dev` script of its package.json (else `start`, else `serve`), run with the package
+/// manager whose lock file is there.
+fn dev_found(root: &Path) -> Option<(String, &'static str)> {
+    let pkg: Value = serde_json::from_str(&rd(&root.join("package.json"))).ok()?;
+    let script = ["dev", "start", "serve"].into_iter().find(|s| pkg["scripts"][*s].as_str().map(|t| !t.trim().is_empty()).unwrap_or(false))?;
+    let has = |f: &str| root.join(f).exists();
+    let run = if has("pnpm-lock.yaml") { "pnpm" } else if has("yarn.lock") { "yarn" } else if has("bun.lockb") || has("bun.lock") { "bun run" } else { "npm run" };
+    Some((format!("{run} {script}"), "package.json"))
+}
+fn dev_of(p: &Project) -> Option<String> {
+    config()["projects"].as_array()?.iter().find(|e| Path::new(e["root"].as_str().unwrap_or("")) == p.root).and_then(dev_command).map(|(run, _)| run)
+}
+/// For each project of the list, in its order: the command that starts its dev server, where that comes from, and the
+/// folder as a session in it reports it (which is how a dev server that is still running is matched to its project).
+#[tauri::command(async)]
+fn dev_servers() -> Value {
+    json!(config()["projects"].as_array().map(|a| a.iter().map(|p| {
+        let (run, from) = dev_command(p).unwrap_or_default();
+        let s = |k: &str| p[k].as_str().unwrap_or("");
+        let path = if runs_direct(p) || s("wslRoot").is_empty() { s("root") } else { s("wslRoot") };
+        json!({ "command": run, "from": from, "path": path.trim_end_matches(['/', '\\']) })
+    }).collect::<Vec<_>>()).unwrap_or_default())
+}
+/// What a dev server has printed: the end of its scroll-back as tmux holds it, with its colours. (The terminal in the
+/// window only ever holds the screen of a session that lives in tmux, so the log is asked of tmux.)
+#[tauri::command(async)]
+fn dev_log(name: String, cur: State<Cur>, window: tauri::WebviewWindow) -> Result<String, String> {
+    if !ours(&name) { return Err("not a session of this app".into()); }
+    let p = project(&cur, &window).ok().and_then(wsl_side).ok_or("there is no place where sessions keep running")?;
+    let out = p.bash_command(false, &[&launcher(&p)?, "--log", &name]).output().map_err(|e| format!("bash could not be started: {e}"))?;
+    Ok(String::from_utf8_lossy(&out.stdout).trim_end().to_string())
+}
+/// Say which command starts a project's dev server. An empty one goes back to what the project's own files say.
+#[tauri::command]
+fn set_dev(i: usize, command: String) -> Result<(), String> {
+    let text = one_line(&command);
+    if text.chars().count() > 300 { return Err("a command of at most 300 characters: put a longer one in a script and name that".into()); }
+    let mut c = config();
+    let p = c["projects"].as_array_mut().and_then(|l| l.get_mut(i)).and_then(|p| p.as_object_mut()).ok_or("no such project")?;
+    if text.is_empty() { p.remove("dev"); } else { p.insert("dev".into(), json!(text)); }
+    save_config(&c)
+}
+/// An address on this machine as a browser is given it, or None for anything else. A server that listens everywhere
+/// prints 0.0.0.0, which no browser opens: that becomes localhost.
+fn local_address(url: &str) -> Option<String> {
+    let (scheme, rest) = url.split_once("://")?;
+    if scheme != "http" && scheme != "https" { return None; }
+    if rest.len() > 200 || !rest.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, ':' | '/' | '.' | '-' | '_' | '[' | ']')) { return None; }
+    let (at, path) = rest.split_once('/').map(|(a, p)| (a, format!("/{p}"))).unwrap_or((rest, String::new()));
+    let (host, port) = match at.rfind(':').filter(|i| !at[*i..].contains(']')) { Some(i) => (&at[..i], &at[i + 1..]), None => (at, "") };
+    if !port.is_empty() && port.parse::<u16>().is_err() { return None; }
+    let host = match host { "localhost" | "127.0.0.1" | "[::1]" => host, "0.0.0.0" | "[::]" => "localhost", _ => return None };
+    Some(format!("{scheme}://{host}{}{path}", if port.is_empty() { String::new() } else { format!(":{port}") }))
+}
+/// Open a dev server's page in the browser: an address on this machine and nothing else.
+#[tauri::command]
+fn dev_open(url: String) -> Result<(), String> {
+    let url = local_address(&url).ok_or("not an address on this machine")?;
+    let mut c = std::process::Command::new(if cfg!(windows) { "explorer.exe" } else if cfg!(target_os = "macos") { "open" } else { "xdg-open" });
+    c.arg(url);
+    quiet(c).spawn().map(|_| ()).map_err(|e| e.to_string())
+}
+
 // ---- updates: asked for by the user (or at start, if they turned that on). Nothing else in this program uses the network. ----
 /// The repository whose published releases this build updates from. A fork that publishes its own releases changes this line.
 const REPO: &str = "Nils-Kelley/maestro";
@@ -1648,6 +1720,7 @@ fn find_claude() -> Option<(PathBuf, bool)> {
 /// Start a session in the open project and return its name.
 ///   kind "claude" — Claude Code; `mode` is "new", "continue" (the most recent conversation) or "resume" (a session id); `prompt` is an optional first message
 ///   kind "ubuntu" — a shell in WSL, in the project's folder          kind "powershell" — Windows PowerShell, in the project's folder
+///   kind "dev" — the project's dev server: the command `dev_command` finds, never one the page sends
 ///   mode "attach" — a claude or ubuntu session that is still running (`name`)
 /// In a project that runs inside WSL, Claude and Ubuntu sessions live in a tmux server there, so they outlive this window. In a
 /// project that runs on Windows itself Claude Code is started directly and, like PowerShell, ends with the app.
@@ -1699,6 +1772,8 @@ fn session_command(p: Project, kind: String, mode: String, name: Option<String>,
             claude_args.push(text);
         }
     }
+    // a dev server is the project's own command and nothing the page sent
+    let dev = if kind == "dev" && mode != "attach" { Some(dev_of(&p).ok_or("no command is known that starts this project's dev server: set one on the home screen")?) } else { None };
     if kind == "powershell" {
         if !cfg!(windows) { return Err("PowerShell sessions are for Windows: open a shell instead".into()); }
         cmd = CommandBuilder::new("powershell.exe");
@@ -1716,7 +1791,12 @@ fn session_command(p: Project, kind: String, mode: String, name: Option<String>,
         }
         cmd.args(&claude_args);
         cmd.cwd(&p.root);
-    } else if kind == "claude" || kind == "ubuntu" {
+    } else if let (Some(run), Host::Direct) = (&dev, p.host()) {
+        // on Windows itself: in PowerShell, which stays when the server stops, so that what it last said can be read
+        cmd = CommandBuilder::new("powershell.exe");
+        cmd.args(["-NoLogo", "-NoExit", "-Command", run]);
+        cmd.cwd(&p.root);
+    } else if kind == "claude" || kind == "ubuntu" || kind == "dev" {
         // a session that is still running is reached through any project of that distro; a new one belongs to this project's folder
         let p = if mode == "attach" { wsl_side(p) } else if p.host() == Host::Direct { None } else { Some(p) }.ok_or("this project runs on Windows itself, so there is no WSL shell for it: open PowerShell here")?;
         if mode != "attach" && p.host() == Host::Wsl && p.wsl_root.is_empty() { return Err("this project has no wslRoot in maestro.config.json, so a session cannot be opened in WSL".into()); }
@@ -1742,6 +1822,7 @@ fn session_command(p: Project, kind: String, mode: String, name: Option<String>,
             let shown: String = one_line(&label.unwrap_or_default()).chars().take(80).collect();
             cmd.args(["--new", &made, &kind, if shown.is_empty() { "session" } else { &shown }]);
             cmd.args(&claude_args);
+            if let Some(run) = &dev { cmd.arg(run); }
         }
     } else {
         return Err("unknown kind of session".into());
@@ -4889,7 +4970,7 @@ fn main() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
-            blackout, blackout_end, blackout_dim, load, read_log, read_audit, read_memory, save_memory, new_memory, read_skill, save_skill, new_skill, save_law, move_law, retire_law, ledger, mark_live, close_rows, audit, end_session, git_repos, git_status, git_log, git_commit, git_diff, git_tree, git_file, projects, set_project, inspect_project, add_project, machine, starter_plan, starter_apply, term_check, update_check, update_state, update_auto_set, update_page, update_install, remove_project, set_favorite, pick_folder, autostart_get, autostart_set, term_open, term_list, term_write, term_resize, term_close, term_label, pop_out, pop_view, set_on_top, attention, toggle_max, drag, artifacts, artifact_open, note, clip_set, clip_get, minimize, hide, quit, remote_state, remote_set, remote_pair, remote_forget, remote_permit, remote_secure_only, remote_allow, remote_secure, board, board_post, board_set, stale,
+            blackout, blackout_end, blackout_dim, load, read_log, read_audit, read_memory, save_memory, new_memory, read_skill, save_skill, new_skill, save_law, move_law, retire_law, ledger, mark_live, close_rows, audit, end_session, git_repos, git_status, git_log, git_commit, git_diff, git_tree, git_file, projects, set_project, inspect_project, add_project, machine, starter_plan, starter_apply, term_check, update_check, update_state, update_auto_set, update_page, update_install, remove_project, set_favorite, pick_folder, autostart_get, autostart_set, term_open, term_list, term_write, term_resize, term_close, term_label, pop_out, pop_view, set_on_top, attention, toggle_max, drag, artifacts, artifact_open, note, clip_set, clip_get, minimize, hide, quit, remote_state, remote_set, remote_pair, remote_forget, remote_permit, remote_secure_only, remote_allow, remote_secure, board, board_post, board_set, stale, dev_servers, set_dev, dev_open, dev_log,
         ])
         .run(tauri::generate_context!())
         .expect("Maestro could not start");
@@ -4898,6 +4979,39 @@ fn main() {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn a_dev_server_is_the_projects_own_script_unless_one_was_set() {
+        let d = std::env::temp_dir().join(format!("maestro-dev-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&d);
+        fs::create_dir_all(&d).unwrap();
+        let entry = |dev: &str| json!({ "root": d.to_string_lossy(), "dev": dev });
+        // nothing in the folder says: no command, and none is made up
+        assert_eq!(dev_command(&entry("")), None);
+        fs::write(d.join("package.json"), r#"{ "scripts": { "build": "vite build", "start": "node server.js" } }"#).unwrap();
+        assert_eq!(dev_command(&entry("")), Some(("npm run start".into(), "package.json")));
+        fs::write(d.join("package.json"), r#"{ "scripts": { "dev": "vite", "start": "node server.js" } }"#).unwrap();
+        assert_eq!(dev_command(&entry("")), Some(("npm run dev".into(), "package.json")));
+        fs::write(d.join("pnpm-lock.yaml"), "").unwrap();
+        assert_eq!(dev_command(&entry("")), Some(("pnpm dev".into(), "package.json")));
+        // what was set wins, on one line
+        assert_eq!(dev_command(&entry(" cd web && npm run dev\n")), Some(("cd web && npm run dev".into(), "config")));
+        // a package.json that is not JSON is no command either
+        fs::write(d.join("package.json"), "{ not json").unwrap();
+        assert_eq!(dev_command(&entry("")), None);
+        let _ = fs::remove_dir_all(&d);
+    }
+    #[test]
+    fn only_an_address_on_this_machine_is_opened() {
+        assert_eq!(local_address("http://localhost:3000").as_deref(), Some("http://localhost:3000"));
+        assert_eq!(local_address("http://localhost:5173/app/").as_deref(), Some("http://localhost:5173/app/"));
+        assert_eq!(local_address("https://127.0.0.1:8443").as_deref(), Some("https://127.0.0.1:8443"));
+        assert_eq!(local_address("http://[::1]:3000").as_deref(), Some("http://[::1]:3000"));
+        assert_eq!(local_address("http://0.0.0.0:8000").as_deref(), Some("http://localhost:8000"));
+        assert_eq!(local_address("http://localhost").as_deref(), Some("http://localhost"));
+        for no in ["http://example.com", "http://localhost.example.com:3000", "http://localhost:3000@example.com", "http://example.com/localhost:3000", "file:///C:/Windows", "localhost:3000", "http://localhost:99999", "http://localhost:3000/?a=b&c", "http://localhost:3000/ calc.exe", "http://192.168.1.4:3000"] {
+            assert_eq!(local_address(no), None, "{no}");
+        }
+    }
     /// A board in a folder of its own: the entries as posted, through the same steps the app takes.
     fn board_of(dir: &Path, posts: &[(&str, &str, &str, u64, &str)]) -> Board {
         let file = dir.join("board.jsonl");

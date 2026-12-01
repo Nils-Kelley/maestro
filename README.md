@@ -41,6 +41,12 @@ question, the answers are buttons on the card. Tile 1, 2, 4 or 6 sessions, or gi
 With `tmux` installed, sessions keep running when Maestro closes and come back with their scroll-back. On Windows that
 means sessions inside WSL; PowerShell and native Windows sessions end with the app.
 
+A project's dev server starts from the home screen: one Start button per project, under Dev servers. The command is the
+`dev` script of the project's `package.json` (run with npm, pnpm, yarn or bun, whichever lock file is there), or one you
+set by clicking it. It runs as a session like the others, so its output is on a card and in the Console, and once it has
+said its address a button opens that in the browser. Logs shows what it has printed under its row, in the colours it
+printed them in, following along until you scroll up.
+
 Away from the computer, [remote access](#remote-access) puts your sessions on your phone.
 
 ![The home screen: a line to give a task, a card per session with its last lines, the answers it is waiting for and a reply box](docs/img/home.png)

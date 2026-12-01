@@ -2,6 +2,7 @@
 # term.sh — the sessions Maestro shows. Maestro copies this file, tmux.conf and playwright.json into ~/.local/share/maestro/ and calls it with bash:
 # on macOS and Linux directly, on Windows inside WSL (`wsl.exe --cd <project> --exec bash ~/.local/share/maestro/term.sh …`).
 #   --new <name> <kind> <label> [claude args…]   start a session (kind: claude | ubuntu) inside tmux and attach to it
+#   --new <name> dev <label> <command>           the same for a project's dev server: the command, then a shell when it stops
 #   --attach <name>                              attach to one that is still running
 #   --list                                       name, created, kind, label, folder, attached — one session per line, tab-separated
 #   --kill <name>                                end one
@@ -10,6 +11,7 @@
 #   --say <name> <text> [stay]                   paste a message into a session and press Enter (with `stay`, type it as keys, no Enter)
 #   --chat <name>                                a line "created<TAB>folder<TAB>conversation id", then the session's screen and recent scroll-back
 #   --browsers                                   name<TAB>port, one line per session whose programs drive a Chrome that can be watched
+#   --log <name>                                 what a session printed: the end of its scroll-back, colours included, wrapped lines whole
 #   --check                                      which of tmux and claude this shell can find
 # Sessions live in a tmux server of their own (-L maestro), so closing Maestro only detaches: the program keeps running with its
 # scroll-back. Sessions named reins-… were started by a build from before the app was renamed and live in the server of that name.
@@ -40,6 +42,7 @@ case "$1" in
     s="$(server "$2")"; head=$(tmux -L "$s" list-sessions -F '#{session_name}	#{session_created}	#{session_path}	#{@sid}' 2>/dev/null | awk -F'\t' -v n="$2" '$1 == n { print $2 "\t" $3 "\t" $4; exit }')
     [ -n "$head" ] || exit 0; printf '%s\n' "$head"
     tmux -L "$s" capture-pane -p -S -150 -t "=$2:" 2>/dev/null; exit 0 ;;
+  --log) tmux -L "$(server "$2")" capture-pane -p -e -J -S -1500 -t "=$2:" 2>/dev/null; exit 0 ;;
   --browsers) # the Chrome a session's programs started (Playwright's, say), where it was started with --remote-debugging-port: it is
     # found among the processes under the session's pane, and the port it chose is the first line of a file in its profile folder
     all=$(ps -eo pid=,ppid=,args= 2>/dev/null) || exit 0
@@ -58,6 +61,7 @@ case "$1" in
     fi
     if ! command -v tmux >/dev/null 2>&1; then   # no tmux here: run it directly (it then ends with Maestro)
       [ "$kind" = claude ] && exec claude "$@"
+      [ "$kind" = dev ] && exec "$SH" -lic "$1"
       exec "$SH" -l
     fi
     # a new Claude conversation is given an id of our choosing, kept with the session, so that its conversation file is known
@@ -81,7 +85,11 @@ case "$1" in
       esac
       [ -n "$sid" ] && set -- --session-id "$sid" "$@"
     fi
-    if [ "$kind" = claude ]; then cmd=$(printf '%q ' claude "$@"); else cmd=$(printf '%q -l' "$SH"); fi
+    # a dev server runs in a shell that has read what yours reads (nvm and the like), and leaves a shell behind when it stops
+    # or is stopped with Ctrl+C, so that what it last said stays readable. The trap keeps Ctrl+C from ending that shell too.
+    if [ "$kind" = claude ]; then cmd=$(printf '%q ' claude "$@")
+    elif [ "$kind" = dev ]; then cmd=$(printf '%q -lic %q' "$SH" "trap : INT; $1; echo; echo 'The dev server stopped. This is a shell in its folder.'; exec $(printf '%q' "$SH") -l")
+    else cmd=$(printf '%q -l' "$SH"); fi
     exec tmux -L maestro -f "$CONF" new-session -s "$name" "$cmd" ';' set-option @kind "$kind" ';' set-option @label "$label" ';' set-option @sid "$sid" ;;
-  *) echo "term.sh: --new | --attach | --list | --peek | --say | --chat | --browsers | --kill | --label | --check" >&2; exit 2 ;;
+  *) echo "term.sh: --new | --attach | --list | --peek | --say | --chat | --log | --browsers | --kill | --label | --check" >&2; exit 2 ;;
 esac

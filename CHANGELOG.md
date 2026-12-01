@@ -6,6 +6,10 @@ Notable changes, newest first. The format follows [Keep a Changelog](https://kee
 ## [Unreleased]
 
 ### Added
+- Dev servers on the home screen: a Start button for each project that has a `dev` script in its `package.json`, or a
+  command you set there. The server runs as a session of its own (inside WSL it keeps running when Maestro closes), the
+  row says while it runs, opens the address it printed in the browser, and stops it. Logs shows what the server has
+  printed under its row, colours kept, and follows along until you scroll up.
 - A rule or a memory that names a file or a function the project no longer has is marked, and its view says what is
   missing. See [docs/harness.md](docs/harness.md#rules-and-memories-that-name-what-is-gone).
 - The board: Claude Code sessions leave short messages for each other and for you, and say which file they are working

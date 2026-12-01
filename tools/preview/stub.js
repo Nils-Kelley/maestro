@@ -75,7 +75,7 @@
   const commits = titles.slice(1, 9).map((t, i) => ({ sha: (i + 10).toString(16).repeat(20).slice(0, 40), short: (i + 10).toString(16).repeat(7).slice(0, 7), who: i % 3 ? 'Sam' : 'Ada', at: `${day(i + 1)} 1${i}:2${i}`, ago: `${i + 1} day${i ? 's' : ''} ago`, subject: `${i % 4 === 3 ? 'fix' : 'feat'}: ${t.toLowerCase()}`, refs: i === 0 ? 'HEAD -> main' : i === 2 ? 'origin/main' : '', unpushed: i < 2 }));
   const diff = '@@ -18,9 +18,12 @@ export function TideChart({ points, unit }: Props) {\n   const width = useWidth(ref);\n-  const step = Math.max(1, Math.floor(points.length / 600));\n-  const shown = points.filter((_, i) => i % step === 0);\n+  // at most 288 points: more made scrolling stutter on older phones\n+  const step = Math.max(1, Math.ceil(points.length / 288));\n+  const shown = points.filter((_, i) => i % step === 0 || i === points.length - 1);\n+  const path = useMemo(() => smooth(shown, width), [shown, width]);\n   return (\n     <svg ref={ref} viewBox={`0 0 ${width} 160`} role="img" aria-label={label}>\n-      <path d={line(shown, width)} className="curve" />\n+      <path d={path} className="curve" />\n       <Labels points={extremes(points)} unit={unit} />\n     </svg>\n';
   const favs = new Set([0]);
-  const terms = {};
+  const terms = {}; const devSet = { 1: 'cargo watch -x run' };
   const say = (id, text) => emit('term', { id, data: text });
   const script = {
     claude: (id, o) => {
@@ -88,6 +88,7 @@
       steps.forEach((t, i) => setTimeout(() => terms[id] && say(id, t), 250 + i * 350));
     },
     ubuntu: (id) => say(id, 'me@box:/mnt/d/projects/tidepool$ npm run dev\r\n\r\n  ▲ ready on http://localhost:3000\r\n  ✓ compiled in 1.2s\r\n'),
+    dev: (id) => { say(id, '\r\n> tidepool@0.3.0 dev\r\n> next dev\r\n\r\n'); setTimeout(() => terms[id] && say(id, '  \u25b2 Next.js 15.1\r\n  - Local:   http://localhost:3000\r\n\r\n \u2713 Ready in 1.4s\r\n'), 500); },
     powershell: (id) => say(id, 'PS D:\\projects\\tidepool> git status --short\r\n M src/components/TideChart.tsx\r\nM  src/tides/predict.ts\r\nPS D:\\projects\\tidepool> '),
   };
   const api = {
@@ -125,6 +126,10 @@
     board_post: ({ to, text, thread }) => { const n = boardLog[boardLog.length - 1].n + 1; const e = { n, at: Math.floor(Date.now() / 1000), from: 'you', to, project: 'tidepool', kind: 'note', thread: thread || n, path: '', text }; boardLog.push(e); setTimeout(() => emit('board', {}), 30); return e; },
     board_set: ({ what, on }) => { if (what === 'on') boardOn = on; if (what === 'paused') boardPaused = on; setTimeout(() => emit('board', {}), 30); return null; },
     stale: () => ({ rules: [{ f: 'tides.md', s: 0, i: 0, missing: ['src/tides/harmonics.ts'] }], memories: [{ f: 'chart-library-decision.md', missing: ['src/charts/legacy', 'drawCurve()'] }] }),
+    // dev servers in the preview: one project with a dev script, one with a command set by hand, one with neither
+    dev_servers: () => state.names.map((n, i) => ({ command: devSet[i] != null ? devSet[i] : ['npm run dev', '', ''][i] || '', from: devSet[i] ? 'config' : i === 0 ? 'package.json' : '', path: i === 0 ? '/mnt/d/projects/tidepool' : `/home/me/${n}` })),
+    dev_log: () => '\n> tidepool@0.3.0 dev\n> next dev\n\n  \x1b[1m\x1b[38;2;173;127;255m\u25b2 Next.js 15.1\x1b[0m\n  - Local:   http://localhost:3000\n\n \x1b[32m\u2713\x1b[0m Ready in 1.4s\n \x1b[2m\u25cb Compiling /harbours/[id] ...\x1b[0m\n \x1b[32m\u2713\x1b[0m Compiled /harbours/[id] in 412ms\n \x1b[37mGET\x1b[0m /harbours/4412 \x1b[32m200\x1b[0m in 96ms\n \x1b[31m\u2a2f\x1b[0m \x1b[31mTypeError: datum is undefined\x1b[0m\n    at heightAt (src/tides/predict.ts:41:18)\n \x1b[37mGET\x1b[0m /harbours/9 \x1b[31m500\x1b[0m in 31ms\n \x1b[33m\u26a0\x1b[0m Fast Refresh had to perform a full reload',
+    set_dev: ({ i, command }) => { if (command) devSet[i] = command; else delete devSet[i]; return null; }, dev_open: ({ url }) => { window.__PREVIEW.opened = url; return null; },
     drag: () => null, artifacts: () => [{ url: 'https://claude.ai/artifact/example1', title: 'Type report', desc: 'Why the headings read as generated, measured against four other sites', version: 3, when: new Date(Date.now() - 2400000).toISOString(), project: 'tidepool' }, { url: 'https://claude.ai/artifact/example2', title: 'Release plan', desc: '', version: 1, when: new Date(Date.now() - 86400000 * 2).toISOString(), project: 'lantern' }], artifact_open: () => null, remote_state: () => remoteState(), remote_set: ({ on }) => { remoteOn = on; remotePair = false; return remoteState(); }, remote_pair: () => { remotePair = true; return remoteState(); }, remote_allow: () => { remoteWall = 'ok'; return remoteState(); }, remote_secure: ({ on }) => { remoteSecure = on; return remoteState(); }, remote_forget: ({ id }) => { remoteDevices = remoteDevices.filter((d) => id && d.id !== id); return remoteState(); }, remote_permit: ({ id, what, on, hours }) => { remoteDevices = remoteDevices.map((d) => d.id === id ? { ...d, [what]: on, ...(what === 'type' ? {} : { [what + 'Until']: on && hours ? Math.round(Date.now() / 1000) + hours * 3600 : 0 }), ...(what === 'control' && on && !d.screens ? { screens: true, screensUntil: hours ? Math.round(Date.now() / 1000) + hours * 3600 : 0 } : {}), ...(what === 'screens' && !on ? { control: false } : {}) } : d); return remoteState(); }, remote_secure_only: ({ on }) => { remoteOnly = on; return remoteState(); },
     note: ({ text }) => { console.warn('[maestro.log]', text); return null; },
   };

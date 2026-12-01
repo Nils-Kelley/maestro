@@ -20,3 +20,6 @@ paths:
   every later one. `drag` asks only while the button is down and clears that memory first.
 - Everything the app does to the pointer and the keys carries `screen::OURS`: while the screens are dark, that is how what a
   paired device does is told from a hand at the computer (`dark_watch`). What is decided there has to return at once.
+- A dev server's command is found by the app (`dev_command`: the project's `dev` in the config, else its `package.json`);
+  `term_open` with kind `dev` takes no command from the page, and a paired device cannot start one. `dev_open` opens only
+  an address on this machine (`local_address`).
