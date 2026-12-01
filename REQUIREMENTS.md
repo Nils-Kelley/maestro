@@ -22,5 +22,5 @@
 | BOARD-07 | The board on a paired device; the device keeps the last hash it saw and says when the computer's log no longer holds it; a watch-only device cannot post | M002 | pending |
 | BOARD-08 | An idle session is nudged; a message to the user notifies the phone; sessions that skip permission prompts get messages only after the user lets them through | M002 | pending |
 | LEARN-01 | For each session: which instructions, rules, memories and skills it was given, and roughly what each cost in tokens | M003 | pending |
-| LEARN-02 | A rule or a memory that names a file, a function or a command that no longer exists is marked, with what is missing | M003 | pending |
+| LEARN-02 | A rule or a memory that names a file, a function or a command that no longer exists is marked, with what is missing | M003 | built; ran on this project and in the preview, not yet seen in the window |
 | LEARN-03 | Corrections the user made in conversations are found and each offered as a law for a rules file, to accept, change or dismiss; nothing is written without the user | M003 | pending |

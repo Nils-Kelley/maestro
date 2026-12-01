@@ -52,7 +52,7 @@ button.star { background: none; border: 0; color: var(--faint); font-size: 15px;
 body.view { background: #0d1116; } body.view #panel { border: 0; background: #0d1116; } body.view #panel::before { display: none; } body.view .win, body.view #tabsrow, body.view #boot { display: none; }
 body.view #top { padding-top: 12px; } #vtitle { font: 600 15px var(--disp); white-space: nowrap; } #vtitle:empty { display: none; }
 #tabs button { background: none; border: 0; border-bottom: 2px solid transparent; color: var(--dim); font: inherit; padding: 6px 0 9px; cursor: pointer; transition: color 120ms; }
-#tabs button:hover { color: var(--ink2); }
+#tabs button:hover { color: var(--ink2); } #tabs button.drag { color: var(--accent); } body.dragging #tabs button { cursor: grabbing; }
 #tabs button[aria-selected="true"] { color: var(--fg); border-bottom-color: var(--accent); }
 #tabs button span { color: var(--faint); margin-left: 5px; font: 11.5px var(--mono); }
 #body { min-height: 0; display: grid; grid-template-columns: 410px minmax(0, 1fr); }
@@ -322,9 +322,18 @@ const num = (n) => Number(n || 0).toLocaleString();
 const kk = (n) => n >= 1000 ? (n / 1000).toFixed(n >= 100000 ? 0 : 1) + 'k' : String(n);
 const ALL_TABS = [['all', 'All'], ['claude', 'Console'], ['memory', 'Memory'], ['skill', 'Skills'], ['rule', 'Rules'], ['audit', 'Audits'], ['artifacts', 'Artifacts'], ['board', 'Board'], ['work', 'Work'], ['git', 'Git'], ['ship', 'Ship'], ['sessions', 'Sessions'], ['checks', 'Checks'], ['hooks', 'Hooks']];
 let TABS = ALL_TABS;
-// a tab is shown when the project has something for it: a ledger, registered checks, session drafts, audits or a log are not in every harness
-const FITS = { board: () => !!(BOARD.d && BOARD.d.on), ship: () => D.ledger.total > 0 || D.project.kit, checks: () => (D.registry || []).length > 0 || !!D.probes, sessions: () => D.sessions.drafts > 0, audit: () => (D.audits || []).length > 0, work: () => D.log.length > 0 };
-function fitTabs() { TABS = D.empty ? [] : ALL_TABS.filter(([k]) => !FITS[k] || FITS[k]() || k === tab); }
+// a tab is shown when the project has something for it: a ledger, registered checks, session drafts, audits or a log are not in every harness.
+// The board is always shown: while it is off, its tab is where it is turned on.
+const FITS = { ship: () => D.ledger.total > 0 || D.project.kit, checks: () => (D.registry || []).length > 0 || !!D.probes, sessions: () => D.sessions.drafts > 0, audit: () => (D.audits || []).length > 0, work: () => D.log.length > 0 };
+// The order of the tabs is the user's: dragged into place and kept for next time. A tab that the kept order does not know (a later version's) goes after the tab it usually follows.
+const TAB_ORDER = (() => { try { const o = JSON.parse(localStorage.getItem('tabs') || '[]'); return Array.isArray(o) ? [...new Set(o.filter((k) => typeof k === 'string'))] : []; } catch (_) { return []; } })();
+function orderedTabs() {
+  if (!TAB_ORDER.length) return ALL_TABS;
+  const out = TAB_ORDER.map((k) => ALL_TABS.find(([x]) => x === k)).filter(Boolean);
+  ALL_TABS.forEach((t, i) => { if (out.includes(t)) return; const before = ALL_TABS.slice(0, i).reverse().find((p) => out.includes(p)); out.splice(before ? out.indexOf(before) + 1 : 0, 0, t); });
+  return out;
+}
+function fitTabs() { TABS = D.empty ? [] : orderedTabs().filter(([k]) => !FITS[k] || FITS[k]() || k === tab); }
 const PAGES = { claude: drawClaude, git: drawGit, ship: drawShip, sessions: drawSessions, checks: drawChecks, hooks: drawHooks, artifacts: drawArtifacts, board: drawBoard, projects: drawProjectsPage, setup: drawSetup, update: drawUpdate, remote: drawRemote };
 const keyOf = (h) => h.kind === 'action' ? 'x:' + h.title : h.kind === 'memory' ? 'm:' + h.m.f : h.kind === 'skill' ? `s:${h.sk.scope}/${h.sk.name}` : h.kind === 'rule' ? 'r:' + JSON.stringify(h.ref) : h.kind === 'audit' ? 'a:' + (h.a.path || h.a.slug) : 'w:' + h.e.slug;
 const HINT = { board: 'Find on the board', all: 'Search everything, or type > for actions', memory: 'Search memories', skill: 'Search skills', audit: 'Search audits', hooks: 'Filter the hooks', claude: 'Type > for actions', git: 'Filter files or commits', projects: 'Projects', setup: 'Set up a harness', update: 'Updates', remote: 'Remote access', rule: 'Search rules', work: 'Search the work log', ship: 'Filter the open rows', sessions: 'Sessions', checks: 'Filter the probes' };
@@ -357,7 +366,7 @@ function search() {
   if (tab === 'all') { const order = ['memory', 'skill', 'rule', 'audit', 'work']; hits = order.flatMap((k) => hits.filter((h) => h.kind === k).slice(0, 40)); } // kinds stay together, best first inside each
 }
 const KIND = { memory: 'Memory', skill: 'Skills', rule: 'Rules', audit: 'Audits', work: 'Work', action: 'Actions' };
-function drawTabs() { const n = { board: boardWaiting() || '', artifacts: ARTS.items ? ARTS.items.length || '' : '', all: ITEMS.length, memory: D.memories.length, rule: ITEMS.filter((i) => i.kind === 'rule').length, work: D.log.length, ship: openRows(), sessions: D.sessions.live, checks: (D.registry || []).length, claude: CC.list.filter((x) => x.live).length || '', git: G.status ? G.status.total : '', skill: (D.skills || []).length, audit: (D.audits || []).length, hooks: (D.hooks || []).length }; $('#tabs').innerHTML = TABS.map(([k, t]) => `<button role="tab" data-tab="${k}" aria-selected="${k === tab}">${t}<span>${n[k] === '' ? '' : num(n[k])}</span></button>`).join(''); }
+function drawTabs() { const n = { board: boardWaiting() || '', artifacts: ARTS.items ? ARTS.items.length || '' : '', all: ITEMS.length, memory: D.memories.length, rule: ITEMS.filter((i) => i.kind === 'rule').length, work: D.log.length, ship: openRows(), sessions: D.sessions.live, checks: (D.registry || []).length, claude: CC.list.filter((x) => x.live).length || '', git: G.status ? G.status.total : '', skill: (D.skills || []).length, audit: (D.audits || []).length, hooks: (D.hooks || []).length }; $('#tabs').innerHTML = TABS.map(([k, t]) => `<button role="tab" data-tab="${k}" aria-selected="${k === tab}"${TDRAG.on && TDRAG.k === k ? ' class="drag"' : ''}>${t}<span>${n[k] === '' ? '' : num(n[k])}</span></button>`).join(''); }
 function drawList() {
   const cmd = $('#q').value.trimStart().startsWith('>');
   const home = tab === 'all' && !$('#q').value.trim(); $('#body').classList.toggle('home', !cmd && (home || !!PAGES[tab])); $('#q').placeholder = HINT[tab];
@@ -366,7 +375,7 @@ function drawList() {
   if (home) return drawHome();
   let last = null; const parts = [];
   if (tab === 'memory' || tab === 'skill') parts.push(`<button class="item new" data-new="${tab}"><span class="t">New ${tab === 'memory' ? 'memory' : 'skill'}…</span><span class="s">Ctrl N</span></button>`);
-  hits.forEach((it, i) => { if ((tab === 'all' || it.kind === 'action') && it.kind !== last) { parts.push(`<div class="group">${KIND[it.kind]}</div>`); last = it.kind; } parts.push(`<button class="item" data-i="${i}" aria-selected="${i === sel}"><span class="t">${esc(it.title)}</span><span class="s">${esc(it.sub)}</span></button>`); });
+  hits.forEach((it, i) => { if ((tab === 'all' || it.kind === 'action') && it.kind !== last) { parts.push(`<div class="group">${KIND[it.kind]}</div>`); last = it.kind; } parts.push(`<button class="item" data-i="${i}" aria-selected="${i === sel}"><span class="t">${staleOf(it) ? `<span title="Names what is not in the project now">${GLYPH.warn}</span> ` : ''}${esc(it.title)}</span><span class="s">${esc(it.sub)}</span></button>`); });
   $('#list').innerHTML = parts.join('') || `<div class="group">Nothing matches.</div>`;
   drawView();
 }
@@ -385,6 +394,7 @@ async function drawView() {
   if (it.kind === 'rule') { const r = D.rules.find((x) => x.f === it.ref.f); v.innerHTML = `<h1>${esc(it.sub)}</h1><div class="meta"><span>${num(it.text.length)} characters</span><span>read for ${esc(r.globs.slice(0, 2).join(', '))}${r.globs.length > 2 ? ` and ${r.globs.length - 2} more paths` : ''}</span><button class="act" data-edit>Edit</button><button class="act" data-move>Move</button><button class="act" data-retire>Retire</button><button class="act" data-ask>Ask Claude</button></div><div class="slot" id="slot"></div><div class="text">${rich(it.text.slice(2))}</div>`; }
   if (it.kind === 'audit') { v.innerHTML = `<h1>${esc(it.title)}</h1><div class="meta"><span>${esc(it.a.date)}</span><span>${esc(it.a.where)}</span>${it.a.kind === 'doc' ? `<span>${esc(it.a.file)}</span><span>${num(it.a.chars)} characters</span>` : '<span>a log entry</span>'}</div><div class="text dim">Reading…</div>`; const want = it; const t = await (it.a.kind === 'doc' ? invoke('read_audit', { path: it.a.path }) : invoke('read_log', { slug: it.a.slug })).catch((e) => String(e)); if (hits[sel] === want) $('#view .text').outerHTML = `<div class="text">${rich(t.replace(/^---[\s\S]*?---\n/, '').replace(/^# .+\n/, ''))}</div>`; }
   if (it.kind === 'work') { v.innerHTML = `<h1>${esc(it.title)}</h1><div class="meta"><span>${esc(it.sub)}</span></div><div class="text dim">Reading…</div>`; const want = it; const t = await invoke('read_log', { slug: it.e.slug }).catch((e) => String(e)); if (hits[sel] === want) $('#view .text').outerHTML = `<div class="text">${rich(t.replace(/^---[\s\S]*?---\n/, ''))}</div>`; }
+  const gone = staleOf(it), meta = $('.meta', v); if (gone && meta) meta.insertAdjacentHTML('afterend', `<p class="warn" style="max-width:90ch;margin:0 0 12px">Names what is not in the project now: ${gone.map((g) => `<code>${esc(g)}</code>`).join(', ')}. It may have been moved, renamed or removed since this was written.</p>`);
   v.scrollTop = 0; const cur = $(`.item[data-i="${sel}"]`); if (cur) cur.scrollIntoView({ block: 'nearest' });
 }
 const GLYPH = {
@@ -584,6 +594,27 @@ document.addEventListener('pointermove', (e) => {
 });
 document.addEventListener('pointerup', dragEnd); document.addEventListener('pointercancel', dragEnd);
 document.addEventListener('click', (e) => { if (Date.now() < DRAG.block) { e.stopPropagation(); e.preventDefault(); } }, true); // letting go of a dragged tab is not a click on it
+// Dragging a tab of the window to another place, the same way: the tabs are redrawn whenever a count changes.
+const TDRAG = { k: null, x: 0, on: false, t: 0 };
+function tabMove(k, onto) {
+  const all = orderedTabs().map(([x]) => x), from = all.indexOf(k), to = all.indexOf(onto); if (from < 0 || to < 0 || from === to) return;
+  const strip = $('#tabs'), was = new Map(); for (const b of strip.children) was.set(b.dataset.tab, b.getBoundingClientRect().left);
+  all.splice(to, 0, all.splice(from, 1)[0]); TAB_ORDER.splice(0, TAB_ORDER.length, ...all); TDRAG.t = Date.now();
+  try { localStorage.setItem('tabs', JSON.stringify(all)); } catch (_) {}
+  fitTabs(); drawTabs();
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) for (const b of strip.children) { const dx = was.get(b.dataset.tab) - b.getBoundingClientRect().left; if (dx) b.animate([{ transform: `translateX(${dx}px)` }, { transform: 'none' }], { duration: 140, easing: 'ease-out' }); }
+}
+function tabDragEnd() { if (!TDRAG.k) return; const was = TDRAG.on; TDRAG.k = null; TDRAG.on = false; if (!was) return; DRAG.block = Date.now() + 80; document.body.classList.remove('dragging'); drawTabs(); }
+document.addEventListener('pointerdown', (e) => { const b = e.button === 0 && e.target.closest && e.target.closest('#tabs [data-tab]'); if (!b) return; TDRAG.k = b.dataset.tab; TDRAG.x = e.clientX; TDRAG.on = false; });
+document.addEventListener('pointermove', (e) => {
+  if (!TDRAG.k) return; if (!(e.buttons & 1)) return tabDragEnd();
+  if (!TDRAG.on) { if (Math.abs(e.clientX - TDRAG.x) < 6) return; TDRAG.on = true; document.body.classList.add('dragging'); drawTabs(); }
+  const strip = $('#tabs'), from = TABS.findIndex(([k]) => k === TDRAG.k); if (from < 0) return tabDragEnd();
+  const sr = strip.getBoundingClientRect(); if (e.clientX < sr.left + 28) strip.scrollLeft -= 14; else if (e.clientX > sr.right - 28) strip.scrollLeft += 14;
+  if (Date.now() - TDRAG.t < 150) return; // the tabs are still sliding from the last move
+  for (const b of strip.children) { const r = b.getBoundingClientRect(); if (e.clientX < r.left || e.clientX > r.right) continue; const to = TABS.findIndex(([k]) => k === b.dataset.tab), mid = r.left + r.width / 2; if ((to > from && e.clientX > mid) || (to < from && e.clientX < mid)) tabMove(TDRAG.k, b.dataset.tab); break; }
+});
+document.addEventListener('pointerup', tabDragEnd); document.addEventListener('pointercancel', tabDragEnd);
 const ccProj = () => (CC.proj == null || CC.proj >= PROJ.names.length ? PROJ.current : CC.proj);
 const KICON = {
   claude: '<svg viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M6 1.2v9.6M1.2 6h9.6M2.6 2.6l6.8 6.8M9.4 2.6L2.6 9.4" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"/></svg>',
@@ -847,7 +878,8 @@ function actions() {
   if (WIN) add('New PowerShell terminal', 'Windows PowerShell, in this project', () => { setTab('claude'); ccStart('powershell'); });
   add('New memory', 'Write a fact the agent keeps', () => newForm('memory'));
   add('New skill', 'Write a procedure the agent can follow', () => newForm('skill'));
-  for (const [k, t] of TABS.slice(1)) add(`Go to ${t}`, 'Open that view', () => setTab(k));
+  for (const [k, t] of TABS) if (k !== 'all') add(`Go to ${t}`, 'Open that view', () => setTab(k));
+  if (TAB_ORDER.length) add('Tabs: back to the usual order', 'Undo the order you dragged the tabs into', () => { TAB_ORDER.length = 0; try { localStorage.removeItem('tabs'); } catch (_) {} fitTabs(); drawTabs(); say('The tabs are in their usual order', 'ok'); });
   for (const [k, t] of TABS) add(`Open ${t === 'All' ? 'the home screen' : t} in its own window`, 'A separate window you can move to another screen', () => popView(k));
   PROJ.names.forEach((n, i) => { if (i !== PROJ.current) add(`Open ${n}`, 'Switch project', () => setProject(i)); });
   add('Add or remove a project', 'The list of folders this app opens', () => { FOUND = null; setTab('projects'); });
@@ -1076,9 +1108,17 @@ function drawHooks() {
   ${tbl(['When', 'On', 'Runs', 'Set by'], H.map((h) => `<tr><td class="k">${esc(h.when)}</td><td class="k">${esc(h.on)}</td><td style="overflow-wrap:anywhere"><code>${esc(h.runs.length > 170 ? h.runs.slice(0, 170) + '…' : h.runs)}</code></td><td class="k">${esc(h.scope === 'you' ? 'you' : 'the project')}</td></tr>`))}`;
 }
 let loadSeq = 0;
+// rules and memories that name a path or a function the project no longer has: asked for after each read of the project,
+// shown as a mark on the row and a line in the view. A mark for the reader; nothing is changed.
+const STALE = new Map();
+const staleOf = (it) => it.kind === 'rule' ? STALE.get(`rule:${it.ref.f}:${it.ref.s}:${it.ref.i}`) : it.kind === 'memory' ? STALE.get(`memory:${it.m.f}`) : null;
+function staleLoad() {
+  const my = loadSeq; if (D.empty) return;
+  invoke('stale').then((r) => { if (my !== loadSeq) return; STALE.clear(); for (const x of r.rules) STALE.set(`rule:${x.f}:${x.s}:${x.i}`, x.missing); for (const x of r.memories) STALE.set(`memory:${x.f}`, x.missing); if (STALE.size && !editing && !PAGES[tab] && !$('#body').classList.contains('home')) { drawList(); drawView(); } }).catch(() => {});
+}
 async function reload() {
   const my = ++loadSeq; const d = await invoke('load'); if (my !== loadSeq) return; // a newer read is on its way: this one is stale
-  D = d; if (D.empty) tab = 'projects'; else if (tab === 'setup' && !D.project.bare && !PLAN) tab = 'all'; fitTabs(); build(); drawTabs(); search();
+  D = d; if (D.empty) tab = 'projects'; else if (tab === 'setup' && !D.project.bare && !PLAN) tab = 'all'; fitTabs(); build(); drawTabs(); search(); staleLoad();
   const at = PROJ.names.indexOf(D.project.name); if (at >= 0) { PROJ.current = at; const pn = $('[data-pick="pj"] .pn'); if (pn) pn.textContent = PROJ.names[at]; } // the name shown is always the project whose files are on screen
 }
 async function drawProjects() { PROJ = await invoke('projects'); $('#proj').innerHTML = PROJ.names.length ? pickBtn('pj', PROJ.current) : ''; }

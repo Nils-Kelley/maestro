@@ -56,6 +56,20 @@ paths:
 The home screen's "given to the agent before it edits" adds up, for each file named in `hot`: the project's instructions, your
 own `CLAUDE.md`, and every rules file whose `paths` match that file (a rules file without `paths` always counts).
 
+## Rules and memories that name what is gone
+
+A rule or a memory often names a file or a function: "the page is `ui/remote.html`", "`device_turn()` decides". When the
+code moves on, the note goes on saying it. Maestro marks a rule or a memory that names, between backticks:
+
+- a path with a slash in it (`src/tides/curve.ts`, `tools/preview`) that is not in the project's folder or any of its repos;
+- a function written with its brackets (`drawCurve()`) that no file of the project's repos, other than its `.md` files,
+  has with an opening bracket after it. This asks `git grep`, so it is left out where the project is not a git repo.
+
+The row gets a mark and the view says what is missing. Nothing is changed, and it is a hint, not a verdict: a rule may
+well name something that is deliberately not there. Left alone, so as not to cry wolf: a name without a slash (it may be a
+file the program makes), anything with a `*`, a `<`, a `~`, a colon or a space, and a path without a file extension
+unless the folder it begins with exists (so that `feature/board` is not taken for a missing folder).
+
 ## Tabs that appear only when there is something to show
 
 Work (a log), Audits (at least one), and three that need a kit: Ship, Sessions and Checks. See [kit.md](kit.md).

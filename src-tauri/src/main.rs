@@ -753,6 +753,76 @@ fn save_memory(f: String, was: String, text: String, cur: State<Cur>, window: ta
     fs::write(&file, text).map_err(|e| e.to_string())
 }
 
+/// What a rule or a memory names that can be looked for in the project: paths, and functions written with their brackets,
+/// both between backticks. A path here has a slash and nothing a pattern or a placeholder would have (`*`, `<`, a space,
+/// a colon); a name on its own is passed over, since it may as well be a file the program makes as one of the project.
+fn named_in(text: &str) -> (Vec<String>, Vec<String>) {
+    let (mut paths, mut calls): (Vec<String>, Vec<String>) = (vec![], vec![]);
+    for span in text.split('`').skip(1).step_by(2).map(|t| t.trim()).filter(|t| !t.is_empty() && !t.contains('\n') && t.len() < 200) {
+        if let Some(name) = span.strip_suffix("()").map(|n| n.rsplit(|c| c == ':' || c == '.').next().unwrap_or(n)) {
+            if name.len() >= 3 && name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_') && !name.starts_with(|c: char| c.is_ascii_digit()) && !calls.iter().any(|c| c == name) { calls.push(name.to_string()); }
+            continue;
+        }
+        let path = span.replace('\\', "/");
+        let path = path.trim_end_matches('/');
+        let first = path.chars().next().unwrap_or('/');
+        if path.contains('/') && !path.contains("//") && !path.split('/').any(|seg| seg == ".." || seg.is_empty()) && (first.is_ascii_alphanumeric() || first == '.' || first == '_') && path.chars().all(|c| c.is_ascii_alphanumeric() || "_./-@+".contains(c)) && !paths.iter().any(|x| x == path) { paths.push(path.to_string()); }
+    }
+    (paths, calls)
+}
+/// Whether a path a rule names is gone from every folder it could be in. A path that ends in a file name with an
+/// extension is looked for as it is. One without (a folder, but as well a branch or a kind of content) counts only where
+/// the folder it begins with is there, so that `feature/board` and `text/html` are not taken for something missing.
+fn path_gone(roots: &[PathBuf], path: &str) -> bool {
+    if roots.iter().any(|r| r.join(path).exists()) { return false; }
+    let last = path.rsplit('/').next().unwrap_or("");
+    let file = last.rsplit_once('.').map(|(stem, ext)| !stem.is_empty() && (1..=5).contains(&ext.len()) && ext.chars().all(|c| c.is_ascii_alphanumeric()) && ext.chars().any(|c| c.is_ascii_alphabetic())).unwrap_or(false);
+    file || roots.iter().any(|r| r.join(path.split('/').next().unwrap_or("")).is_dir())
+}
+/// The rules and memories that name a path or a function the project no longer has, each with what is missing. A mark
+/// for the reader, not a verdict: a rule may name what is deliberately not there.
+/// Off the window's thread, as everything that asks git is: a search through a large repo must not hold the window.
+#[tauri::command(async)]
+fn stale(cur: State<Cur>, window: tauri::WebviewWindow) -> Result<Value, String> { Ok(stale_of(&project(&cur, &window)?)) }
+fn stale_of(p: &Project) -> Value {
+    let repos: Vec<PathBuf> = repo_list(p).into_iter().map(|(_, d)| d).collect();
+    let mut roots = vec![p.root.clone()];
+    roots.extend(repos.iter().cloned());
+    let laws: Vec<(String, usize, usize, String)> = md_files(&p.dot.join("rules")).iter().flat_map(|f| {
+        let d = parse_rules(&rd(f));
+        d.secs.iter().enumerate().flat_map(|(s, sec)| sec.laws.iter().enumerate().map(|(i, l)| (name_of(f), s, i, l.clone())).collect::<Vec<_>>()).collect::<Vec<_>>()
+    }).collect();
+    let memories: Vec<(String, String)> = md_files(&p.memory).iter().filter(|f| name_of(f) != "MEMORY.md").map(|f| (name_of(f), rd(f))).collect();
+    // every function named anywhere is asked of git once per repo: which of them are written with a bracket somewhere
+    // outside the notes themselves. Where git cannot say, no function is called missing. The names go as one pattern
+    // (`(a|b)\(`), a hundred at a time: given one by one (`-e a( -e b(`) git tries each on every line, and a hundred
+    // and thirty of them over a repo with minified files ran for minutes.
+    let mut calls: Vec<String> = laws.iter().map(|l| l.3.as_str()).chain(memories.iter().map(|m| m.1.as_str())).flat_map(|t| named_in(t).1).collect();
+    calls.sort();
+    calls.dedup();
+    let mut found: Option<Vec<String>> = if calls.is_empty() || repos.is_empty() { None } else { Some(vec![]) };
+    'repos: for dir in &repos {
+        for some in calls.chunks(100) {
+            let pattern = format!("({})\\(", some.join("|"));
+            match git(dir, &["grep", "-h", "-o", "-a", "-E", "-e", &pattern, "--", ".", ":(exclude)*.md"]) {
+                Ok(out) => if let Some(f) = found.as_mut() { f.extend(out.lines().map(|l| l.trim_end_matches('(').to_string())); f.sort(); f.dedup(); },
+                Err(why) if why.is_empty() => {} // (git grep found nothing)
+                Err(_) => { found = None; break 'repos; }
+            }
+        }
+    }
+    let missing = |text: &str| -> Vec<String> {
+        let (paths, named) = named_in(text);
+        let mut out: Vec<String> = paths.into_iter().filter(|x| path_gone(&roots, x)).collect();
+        if let Some(f) = &found { out.extend(named.into_iter().filter(|n| !f.iter().any(|x| x == n)).map(|n| format!("{n}()"))); }
+        out
+    };
+    json!({
+        "rules": laws.iter().map(|(f, s, i, l)| (f, s, i, missing(l))).filter(|x| !x.3.is_empty()).map(|(f, s, i, m)| json!({ "f": f, "s": s, "i": i, "missing": m })).collect::<Vec<Value>>(),
+        "memories": memories.iter().map(|(f, t)| (f, missing(t))).filter(|x| !x.1.is_empty()).map(|(f, m)| json!({ "f": f, "missing": m })).collect::<Vec<Value>>(),
+    })
+}
+
 /// Replace one rule's text. `s` and `i` are the section and the rule's place in it; the rule must still read `was` (the file may have changed).
 #[tauri::command]
 fn save_law(f: String, s: usize, i: usize, was: String, text: String, cur: State<Cur>, window: tauri::WebviewWindow) -> Result<(), String> {
@@ -4819,7 +4889,7 @@ fn main() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
-            blackout, blackout_end, blackout_dim, load, read_log, read_audit, read_memory, save_memory, new_memory, read_skill, save_skill, new_skill, save_law, move_law, retire_law, ledger, mark_live, close_rows, audit, end_session, git_repos, git_status, git_log, git_commit, git_diff, git_tree, git_file, projects, set_project, inspect_project, add_project, machine, starter_plan, starter_apply, term_check, update_check, update_state, update_auto_set, update_page, update_install, remove_project, set_favorite, pick_folder, autostart_get, autostart_set, term_open, term_list, term_write, term_resize, term_close, term_label, pop_out, pop_view, set_on_top, attention, toggle_max, drag, artifacts, artifact_open, note, clip_set, clip_get, minimize, hide, quit, remote_state, remote_set, remote_pair, remote_forget, remote_permit, remote_secure_only, remote_allow, remote_secure, board, board_post, board_set,
+            blackout, blackout_end, blackout_dim, load, read_log, read_audit, read_memory, save_memory, new_memory, read_skill, save_skill, new_skill, save_law, move_law, retire_law, ledger, mark_live, close_rows, audit, end_session, git_repos, git_status, git_log, git_commit, git_diff, git_tree, git_file, projects, set_project, inspect_project, add_project, machine, starter_plan, starter_apply, term_check, update_check, update_state, update_auto_set, update_page, update_install, remove_project, set_favorite, pick_folder, autostart_get, autostart_set, term_open, term_list, term_write, term_resize, term_close, term_label, pop_out, pop_view, set_on_top, attention, toggle_max, drag, artifacts, artifact_open, note, clip_set, clip_get, minimize, hide, quit, remote_state, remote_set, remote_pair, remote_forget, remote_permit, remote_secure_only, remote_allow, remote_secure, board, board_post, board_set, stale,
         ])
         .run(tauri::generate_context!())
         .expect("Maestro could not start");
@@ -4973,6 +5043,41 @@ mod tests {
         assert_eq!((&asked.borrow()["key"], &asked.borrow()["op"]), (&json!(key), &json!("post")));
         assert_eq!(say(json!({ "jsonrpc": "2.0", "id": 3, "method": "resources/list" })).unwrap()["error"]["code"], -32601);
         assert_eq!(say(json!({ "jsonrpc": "2.0", "id": 4, "method": "ping" })).unwrap()["result"], json!({}));
+    }
+    #[test]
+    fn what_a_rule_names_is_looked_for_only_where_it_can_be_found() {
+        let law = "- **The page** is `ui/remote.html`, served by `remote_conn()`; see `docs\\remote.md` and `screen::aware()`. Not `cmd.exe /c`, `src-tauri/**`, `.claude/log/<date>.md`, `~/.claude/x.md`, `/ws`, `term.sh`, `https://example.com/a.md`, `D:\\work\\x`, `0.4.1.1`, `../up/x.rs`, `feature/board` or `start_dragging`. Twice: `ui/remote.html`, `remote_conn()`.";
+        let (paths, calls) = named_in(law);
+        assert_eq!(paths, vec!["ui/remote.html", "docs/remote.md", "feature/board"]);
+        assert_eq!(calls, vec!["remote_conn", "aware"]);
+        assert_eq!(named_in("```\nlet a = `x/y.rs`;\n```\nno ticks here"), (vec![], vec![]), "a fenced block is not read as names");
+        let dir = std::env::temp_dir().join(format!("maestro-stale-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(dir.join("ui")).unwrap();
+        fs::create_dir_all(dir.join("tools").join("preview")).unwrap();
+        fs::write(dir.join("ui").join("remote.html"), "x").unwrap();
+        let roots = vec![dir.clone()];
+        assert!(!path_gone(&roots, "ui/remote.html") && !path_gone(&roots, "tools/preview"), "what is there is there");
+        assert!(path_gone(&roots, "ui/gone.html") && path_gone(&roots, "docs/remote.md"), "a file that is not there is gone, wherever it was");
+        assert!(path_gone(&roots, "tools/review"), "and so is a folder beside one that is there");
+        assert!(!path_gone(&roots, "feature/board") && !path_gone(&roots, "text/html"), "what only looks like a path is left alone");
+        assert!(!path_gone(&[dir.join("nowhere"), dir.clone()], "ui/remote.html"), "one of several folders having it is enough");
+        let _ = fs::remove_dir_all(&dir);
+    }
+    /// On the machine this is developed on: the rules and memories of the project this source is in, looked through for
+    /// real. Nothing it reports missing may be there. `cargo test -- --ignored --nocapture stale_on` prints what it found.
+    #[test]
+    #[ignore]
+    fn stale_on_the_project_this_is_built_from() {
+        let here = Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap().to_path_buf();
+        let n = config()["projects"].as_array().map(|a| a.len()).unwrap_or(0);
+        let Some(p) = (0..n).filter_map(|i| project_at(i).ok()).find(|p| p.root == here) else { return };
+        let found = stale_of(&p);
+        println!("{}", serde_json::to_string_pretty(&found).unwrap());
+        for m in found["rules"].as_array().unwrap().iter().chain(found["memories"].as_array().unwrap()).flat_map(|x| x["missing"].as_array().unwrap().clone()) {
+            let m = m.as_str().unwrap();
+            if !m.ends_with("()") { assert!(!here.join(m).exists(), "{m} is there"); }
+        }
     }
     #[test]
     fn a_file_that_changed_since_it_was_opened_is_not_saved_over() {

@@ -6,12 +6,16 @@ Notable changes, newest first. The format follows [Keep a Changelog](https://kee
 ## [Unreleased]
 
 ### Added
+- A rule or a memory that names a file or a function the project no longer has is marked, and its view says what is
+  missing. See [docs/harness.md](docs/harness.md#rules-and-memories-that-name-what-is-gone).
 - The board: Claude Code sessions leave short messages for each other and for you, and say which file they are working
   in. You read and answer them in the Board tab. A session is told when something waits for it, and when it goes to edit
   a file another session is in. What a session posts reaches another as a note from a peer, never as your instruction.
   Limits on length, posts an hour and replies in a thread, and a pause. Every message is in a log only Maestro writes,
   each line carrying the hash of the one before it: a change made to it behind the app is found and shown. Off unless
-  you turn it on (`> Board`). See [docs/board.md](docs/board.md).
+  you turn it on in its tab. See [docs/board.md](docs/board.md).
+- The tabs of the window can be dragged into any order, and the order is kept. `>` and "Tabs: back to the usual order"
+  undoes it.
 - Artifacts: the pages your sessions published, as a tab in the app and on the remote page, and as a card in the
   conversation that made each one. A tap opens the page.
 - The computer's screens on a paired device: Screens on the remote page shows every display, and one of them alone, enlarged

@@ -5,7 +5,7 @@ which file a session is working in. You read them in the **Board** tab and answe
 
 ## Turn it on
 
-Type `>` and choose **Board**, then press **Turn the board on**. Every Claude Code session you start from then on, in the
+Open the **Board** tab and press **Turn the board on**. Every Claude Code session you start from then on, in the
 window or from a paired device, is given the board. Sessions that were already running are not changed: end and start one
 to give it the board.
 

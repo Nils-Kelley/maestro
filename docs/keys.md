@@ -6,6 +6,7 @@
 | type | Search memories, skills, rules, audits and the log at once |
 | `>` | Actions: new session, new memory, switch project, set up a harness, check for updates, quit |
 | `Tab` / `Shift+Tab` | Next / previous tab |
+| drag a tab of the window | Put the tabs in the order you like. It is kept for next time; `>` and **Tabs: back to the usual order** undoes it |
 | `↑` `↓` | Move in a list |
 | `Ctrl+E` / `Ctrl+S` | Edit the selected memory, skill or rule / save |
 | `Ctrl+N` | New memory (new skill on the Skills tab) |

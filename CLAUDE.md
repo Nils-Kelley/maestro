@@ -16,6 +16,10 @@ phone. Rust and Tauri 2, one Rust file and one page. Open source (MIT).
 - On `feature/board` (from that): the board, Phase 1. Installed on the maintainer's machine with the board on. Tried
   with two real Claude Code sessions (tools, the unread notice, the claim notice, a reply). Not tried: a session started
   from the window, an answer from the Board tab, the tab on real data.
+- Also on `feature/board`, not committed, installed on the maintainer's machine: a rule or a memory that names a path
+  or a function the project no longer has is marked (`stale`). Ran against this project's own notes and in the preview.
+  Its first install froze the window (the search ran on the window's thread, one `-e` per name); now off that thread and
+  one pattern. Not yet looked at in the window on a large project.
 
 ## Roadmap
 - [ ] M001: Takeover — see and use the computer's screens from a paired device
@@ -49,7 +53,7 @@ phone. Rust and Tauri 2, one Rust file and one page. Open source (MIT).
         permission prompts (BOARD-08)
 - [ ] M003: The harness learns from sessions
   - [ ] Phase 1: what a session read: its instructions, rules, memories and skills, and what each cost (LEARN-01)
-  - [ ] Phase 2: rules and memories that name what is no longer there (LEARN-02)
+  - [x] Phase 2: rules and memories that name what is no longer there (LEARN-02; built, not yet seen in the window)
   - [ ] Phase 3: the user's corrections in conversations, each offered as a law to accept or dismiss (LEARN-03)
 
 ## Current Focus
