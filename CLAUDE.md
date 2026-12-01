@@ -3,7 +3,7 @@ A desktop console for Claude Code: every session side by side, what the agent re
 phone. Rust and Tauri 2, one Rust file and one page. Open source (MIT).
 
 ## Current State
-**Last updated:** 2026-11-30
+**Last updated:** 2026-12-01
 - Released: 0.4.1. Unreleased on `feature/blackout`: dark screens, a release name beside the Cargo version.
 - On `main` (not yet released): the computer's screens on a paired device with its pointer and keys, permissions device by
   device, a daily token change, "only the secure address", the window-drag fix.
@@ -13,15 +13,16 @@ phone. Rust and Tauri 2, one Rust file and one page. Open source (MIT).
 - On `chore/remote-conformance` (from `feature/dark-control`, committed, not pushed): a test that plays a device against
   the real server (`src-tauri/tests/remote.rs`), a memory or skill is no longer saved over a session's change. The save
   guard was not tried in the window; the test has only run on Windows.
-- On `feature/board` (from that): the board, Phase 1. Installed on the maintainer's machine with the board on. Tried
+- On `feature/board` (from that, pushed 2026-12-01, not merged): the board, Phase 1. Installed on the maintainer's machine with the board on. Tried
   with two real Claude Code sessions (tools, the unread notice, the claim notice, a reply). Not tried: a session started
   from the window, an answer from the Board tab, the tab on real data.
-- Also on `feature/board`, not committed, installed on the maintainer's machine: a rule or a memory that names a path
+- Also on `feature/board`, installed on the maintainer's machine: a rule or a memory that names a path
   or a function the project no longer has is marked (`stale`). Ran against this project's own notes and in the preview.
   Its first install froze the window (the search ran on the window's thread, one `-e` per name); now off that thread and
   one pattern. Not yet looked at in the window on a large project.
-- Also on `feature/board`, not committed, installed on the maintainer's machine 2026-11-30: dev servers on the home
-  screen (a session of kind `dev`), with a log under each row.
+- Also on `feature/board`, installed on the maintainer's machine 2026-12-01: dev servers on the home screen (a session
+  of kind `dev`) with a log under each row; the Console tiles 8 or 10, the lines between tiles drag, and zoom keeps a
+  session's width with the sessions as a list beside it. Zoom and the tiles were tried in the preview only.
   Tests pass; the pane was tried in the preview and the tmux command in a tmux server of its own. Not tried in the
   window, and not at all on a project that runs on Windows itself.
 
