@@ -6,6 +6,14 @@ Notable changes, newest first. The format follows [Keep a Changelog](https://kee
 ## [Unreleased]
 
 ### Added
+- Zoom in the Console: `Ctrl+Shift+Z`, a double click on a tile's head or its button shows that session alone:
+  taller, in larger type, its lines as wide as they were, so nothing it printed is wrapped again. The other sessions are a
+  list beside it, and a click there (or `Alt` + number) zooms another one at once. The same key puts the tiles back as
+  they were. "Full width" in the session's head gives it the whole width instead, at the price of re-wrapped text.
+- The lines between the Console's tiles can be dragged, to make a column wider or a row taller. The sizes are kept for
+  each layout; a double click on a line makes them even again.
+- The Console tiles 8 or 10 sessions at once (two rows of four or five), beside 1, 2, 4 and 6. As many as twelve
+  running sessions come back when Maestro starts, where nine did.
 - Dev servers on the home screen: a Start button for each project that has a `dev` script in its `package.json`, or a
   command you set there. The server runs as a session of its own (inside WSL it keeps running when Maestro closes), the
   row says while it runs, opens the address it printed in the browser, and stops it. Logs shows what the server has

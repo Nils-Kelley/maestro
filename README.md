@@ -36,7 +36,7 @@ No telemetry, and nothing listens on the network unless you turn remote access o
 Type a task, pick a project, and Claude Code starts there. It is the real program in a real terminal, next to your shells.
 
 Each session has a card showing what it is doing and whether it is working, done or waiting for you. When it asks a
-question, the answers are buttons on the card. Tile 1, 2, 4 or 6 sessions, or give one a window of its own.
+question, the answers are buttons on the card. Tile 1, 2, 4, 6, 8 or 10 sessions, drag the lines between them to make one wider or taller, zoom into one and back with `Ctrl+Shift+Z`, or give one a window of its own.
 
 With `tmux` installed, sessions keep running when Maestro closes and come back with their scroll-back. On Windows that
 means sessions inside WSL; PowerShell and native Windows sessions end with the app.

@@ -94,6 +94,9 @@ from a page is checked; a new command gets a test, a stub in `tools/preview/stub
   storage at every connection, or two tabs would trip it.
 - **Screens are captured with GDI, not Desktop Duplication.** No heavy dependency, same raw `user32` style as the rest;
   changed parts are found by comparing with what the device already has. Revisit only if frame rate proves short.
+- **A zoomed session keeps the columns of its tile** (`ccFitZoom`): a change of width makes Claude Code and tmux wrap
+  again and leaves stale copies in the scroll-back, one more per zoom; a change of height alone does not (tried with a
+  real session, 2026-12-01). Dropping tmux's history at a resize was tried and loses the conversation: not that.
 - **The remote page's script is allowed by its SHA-256**, so the page must keep exactly its scripts in `<script>` blocks and
   no inline handlers.
 

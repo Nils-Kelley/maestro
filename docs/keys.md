@@ -22,6 +22,8 @@
 | `Alt+1`…`9`, `Ctrl+Tab` | Switch session |
 | drag a tab, `Ctrl+Shift+PageUp` / `PageDown` | Move a session to another slot. Its tile and its `Alt` number follow, and the order is kept for next time |
 | `Ctrl+Shift+A` / `L` | All sessions at a glance / cycle the tiles |
+| drag a line between two tiles | Make a column wider or a row taller. A double click on a line makes the tiles even again |
+| `Ctrl+Shift+Z`, or a double click on a tile's head | Zoom: that session alone, taller and in larger type, with the others as a list beside it. Again: back to the tiles as they were. While zoomed, a click in the list, `Alt` + number or `Ctrl+Tab` zooms another one. Its lines stay as wide as in its tile, so nothing is wrapped again; **Full width** in its head gives it the whole width instead |
 | `Ctrl+Shift+O` | The session in a window of its own |
 | `Ctrl+Shift+K` | More ways to start |
 | `Ctrl+V`, `Shift+Insert`, right click | Paste, as one paste (Claude Code shows it as pasted text). With a picture on the clipboard `Ctrl+V` is Claude Code's own image paste |

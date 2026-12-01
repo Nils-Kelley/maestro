@@ -243,15 +243,28 @@ label.chk { display: inline-flex; gap: 8px; align-items: center; color: var(--di
 .lay { display: inline-flex; border: 1px solid var(--line2); border-radius: 7px; overflow: hidden; } .lay button { background: none; border: 0; color: var(--dim); font: 11.5px var(--mono); padding: 3px 8px; cursor: pointer; } .lay button + button { border-left: 1px solid var(--line2); } .lay button[aria-pressed="true"] { background: var(--sel); color: var(--fg); }
 .cstage { position: relative; min-height: 0; }
 .cgrid { position: absolute; inset: 0; display: grid; gap: 1px; background: var(--line); }
-.tile { min-width: 0; min-height: 0; display: grid; grid-template-rows: auto minmax(0, 1fr); background: #0e1217; position: relative; } .tile[hidden] { display: none; }
+.tile { min-width: 0; min-height: 0; display: grid; grid-template-rows: auto minmax(0, 1fr); background: #0e1217; position: relative; } .tile[hidden] { display: none; } .tile { container-type: inline-size; }
+/* a narrow tile (eight or ten at once) keeps its name: the project and the word for its state give way, the dot stays */
+@container (max-width: 340px) { .thead .w { display: none; } .thead { gap: 6px; padding-right: 4px; } }
 .tile.on::before { content: ""; position: absolute; inset: 0 0 auto; height: 2px; background: var(--accent); z-index: 2; }
 .thead { display: flex; gap: 8px; align-items: center; padding: 5px 8px 5px 10px; border-bottom: 1px solid var(--line); color: var(--dim); font-size: 12.5px; min-width: 0; cursor: default; }
 .thead b { color: var(--fg); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .thead .w { white-space: nowrap; } .thead .sp { margin-left: auto; display: flex; gap: 2px; flex: none; }
-.thead .ib { width: 26px; height: 22px; display: grid; place-items: center; background: none; border: 0; border-radius: 6px; color: var(--dim); cursor: pointer; } .thead .ib:hover { background: var(--raise2); color: var(--fg); } .thead .ib.x:hover { background: #c7373a; color: #fff; }
+.thead .ib { width: 26px; height: 22px; display: grid; place-items: center; background: none; border: 0; border-radius: 6px; color: var(--dim); cursor: pointer; } .thead .ib:hover { background: var(--raise2); color: var(--fg); } .thead .ib.x:hover { background: #c7373a; color: #fff; } .thead .ib.back { width: auto; gap: 6px; padding: 0 9px 0 7px; display: inline-flex; align-items: center; color: var(--accent); font: inherit; font-size: 12px; white-space: nowrap; }
 .tbody { position: relative; min-height: 0; } .term { position: absolute; inset: 0; padding: 8px 4px 6px 12px; }
 .xterm .xterm-viewport { background: transparent !important; } .xterm .xterm-viewport::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.14); }
 .claunch { position: absolute; inset: 0; z-index: 30; background: #0d1116; overflow-y: auto; padding: 28px 36px 30px; display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 48px; align-content: start; } .claunch[hidden] { display: none; }
 .cgrid[hidden] { display: none; }
+/* zoomed: the sessions as a list on the left, the one that was chosen beside it */
+.cstage.zoomed .cgrid { left: 250px; } #claude.zoomed .cdock .tabs { display: none; } .cside { position: absolute; left: 0; top: 0; bottom: 0; width: 250px; overflow-y: auto; border-right: 1px solid var(--line); background: #0c1015; padding: 10px 8px; display: grid; gap: 3px; align-content: start; } .cside[hidden] { display: none; }
+.sback { display: flex; gap: 8px; align-items: center; background: none; border: 1px solid var(--line); border-radius: 8px; color: var(--accent); font: inherit; font-size: 12.5px; padding: 6px 10px; cursor: pointer; } .sback:hover { background: var(--raise); }
+.shead { display: flex; justify-content: space-between; color: var(--faint); font-size: 11.5px; padding: 10px 6px 4px; } .shead span { font-family: var(--mono); font-size: 10.5px; }
+.srow { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 9px; align-items: center; padding: 7px 8px; border-radius: 8px; border: 1px solid transparent; cursor: pointer; color: var(--ink2); } .srow:hover { background: var(--raise); } .srow.on { background: var(--sel); border-color: var(--line); color: var(--fg); }
+.srow .tx { min-width: 0; display: grid; gap: 1px; } .srow .t, .srow .n { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .srow .t { font-weight: 600; font-size: 12.5px; } .srow .n { color: var(--dim); font-size: 11.5px; } .srow .num { font: 10.5px var(--mono); color: var(--faint); } .srow.needs .n { color: var(--warn); }
+.thead .ib.back.set { color: var(--fg); background: var(--raise2); }
+/* the lines between tiles can be dragged: they lie over the 1px gap, wide enough to catch */
+.csplit { position: absolute; z-index: 6; touch-action: none; } .csplit.v { top: 0; bottom: 0; width: 7px; margin-left: -3px; cursor: col-resize; } .csplit.h { left: 0; right: 0; height: 7px; margin-top: -3px; cursor: row-resize; }
+.csplit::after { content: ""; position: absolute; inset: 0; margin: auto; background: var(--accent); opacity: 0; transition: opacity 0.12s; } .csplit.v::after { width: 2px; } .csplit.h::after { height: 2px; } .csplit:hover::after, .csplit.on::after { opacity: 0.9; }
+body.splitting, body.splitting * { user-select: none !important; } body.splitting .tile { pointer-events: none; }
 .claunch h1 .pick { font: inherit; font-size: 19px; padding: 2px 9px 2px 11px; margin-left: 4px; vertical-align: baseline; max-width: 340px; } .claunch h1 .pick .pn { font-weight: 600; }
 .keys { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 14px; color: var(--dim); font-size: 12.5px; align-items: baseline; } .keys span:nth-child(odd) { white-space: nowrap; }
 @media (max-width: 980px) { .claunch { grid-template-columns: minmax(0, 1fr); gap: 8px; } }
@@ -574,7 +587,7 @@ async function gitShowTreeFile(path) {
 }
 function gitReset() { clearTimeout(G.timer); Object.assign(G, { repos: null, repo: null, sub: 'changes', status: null, log: null, sel: null, commit: null, open: new Set(['']), tree: {}, sig: '', at: 0 }); }
 // ---- the console: Claude Code, Ubuntu and PowerShell sessions, from every project, as tabs and tiles ----
-const CC = { list: [], active: null, n: 0, draft: '', running: [], at: 0, layout: localStorage.getItem('layout') == null ? 0 : Number(localStorage.getItem('layout')), launch: false, proj: null, restored: false, sig: '', left: new Set(), since: Date.now(), adopting: false };
+const CC = { list: [], active: null, n: 0, draft: '', running: [], at: 0, layout: localStorage.getItem('layout') == null ? 0 : Number(localStorage.getItem('layout')), launch: false, proj: null, restored: false, zoom: null, wide: localStorage.getItem('zoomwide') === '1', sig: '', left: new Set(), since: Date.now(), adopting: false };
 const KINDS = { claude: 'Claude Code', ubuntu: WIN ? 'Ubuntu' : 'Shell', powershell: 'PowerShell', dev: 'Dev server' };
 // a session that is still running comes back as what it is: Claude Code, a dev server, or else a shell
 const kindOf = (k) => (k === 'claude' || k === 'dev' ? k : 'ubuntu');
@@ -672,7 +685,8 @@ function ccChord(e) {
   if (!e.ctrlKey || !e.shiftKey) return false;
   if (k === 'n') { ccStart('claude'); return true; } if (k === 'u') { ccStart('ubuntu'); return true; } if (k === 'p') { if (WIN) ccStart('powershell'); return true; }
   if (k === 'o') { const x = ccGet(CC.active); if (x) ccPop(x.id); return true; }
-  if (k === 'l') { ccSetLayout({ 0: 1, 1: 2, 2: 4, 4: 6, 6: 0 }[CC.layout] ?? 1); return true; }
+  if (k === 'l') { ccSetLayout({ 0: 1, 1: 2, 2: 4, 4: 6, 6: 8, 8: 10, 10: 0 }[CC.layout] ?? 1); return true; }
+  if (k === 'z') { ccZoom(); return true; }
   if (k === 'a') { ccSetLayout(0); return true; }
   if (k === 'k') { ccLauncher(true); return true; }
   if (k === 'pageup' || k === 'pagedown') { const i = CC.list.findIndex((x) => x.id === CC.active); if (i >= 0) { ccMove(CC.active, i + (k === 'pageup' ? -1 : 1)); const b = $('.cdock .tabs .stab.on'); if (b) b.scrollIntoView({ inline: 'nearest', block: 'nearest' }); } return true; }
@@ -702,21 +716,79 @@ function makeTerm(el, chords) {
     if (chords && chords(e)) { e.preventDefault(); return false; } return true; });
   return { term, fit };
 }
-function ccFit(x) { if (!x || x.tile.hidden || !x.body.offsetWidth) return; try { x.fit.fit(); } catch (_) {} }
+// A terminal is made to fit its tile. Zoomed, a session keeps the number of columns it had as a tile: a change of width makes
+// Claude Code and tmux wrap everything again, and what had scrolled by stays wrapped the old way, once more for every zoom
+// (seen with a real session, 2026-12-01). A change of height alone does none of that. So the zoomed session gets type a third larger
+// and many more rows, in a column in the middle; "Full width" in its head asks for the whole width all the same.
+const TERM_FONT = 13;
+function ccFit(x) {
+  if (!x || x.tile.hidden || !x.body.offsetWidth) return; const t = $('.term', x.tile);
+  try {
+    if (CC.zoom === x.id && !CC.wide && x.tcols) return ccFitZoom(x, t);
+    if (x.term.options.fontSize !== TERM_FONT) x.term.options.fontSize = TERM_FONT; t.style.left = ''; t.style.right = '';
+    x.fit.fit(); if (CC.zoom !== x.id) { x.tcols = x.term.cols; x.tw = x.body.offsetWidth; }
+  } catch (_) {}
+}
+function ccFitZoom(x, t) {
+  const W = x.body.offsetWidth; let fs = Math.round(TERM_FONT * Math.max(1, Math.min(1.3, W / (x.tw || W))) * 2) / 2;
+  for (;;) {
+    if (x.term.options.fontSize !== fs) x.term.options.fontSize = fs; t.style.left = ''; t.style.right = '';
+    const p = x.fit.proposeDimensions(); if (!p || !p.cols) return;
+    if (p.cols < x.tcols && fs > TERM_FONT) { fs -= 0.5; continue; }
+    // the column: as wide as its lines need, in the middle of the pane
+    let side = Math.max(0, Math.floor((W - Math.min(W, Math.ceil(x.tcols / p.cols * (W - 30)) + 30)) / 2)), q = p;
+    for (let k = 0; k < 16; k++) { t.style.left = side + 'px'; t.style.right = side + 'px'; q = x.fit.proposeDimensions() || p; if (q.cols >= x.tcols || side <= 0) break; side = Math.max(0, side - 4); }
+    const cols = Math.min(x.tcols, q.cols), rows = q.rows; if (x.term.cols !== cols || x.term.rows !== rows) x.term.resize(cols, rows); return;
+  }
+}
+// How wide each column of tiles is and how tall each row, as shares of the whole, kept for each shape of the grid (3 by 2,
+// say) and remembered. A line between two tiles is dragged to move it; a double click makes that grid even again.
+const SPLIT = (() => { try { return JSON.parse(localStorage.getItem('splits') || '{}') || {}; } catch (_) { return {}; } })();
+function ccTracks(cols, rows) { const k = `${cols}x${rows}`, s = SPLIT[k]; const ok = (a, n) => Array.isArray(a) && a.length === n && a.every((v) => v > 0); if (!s || !ok(s.c, cols) || !ok(s.r, rows)) SPLIT[k] = { c: new Array(cols).fill(1), r: new Array(rows).fill(1) }; return SPLIT[k]; }
+function ccSplits(grid, cols, rows) {
+  const t = ccTracks(cols, rows); const tpl = (a) => a.map((f) => `minmax(0, ${f}fr)`).join(' '); grid.dataset.cols = cols; grid.dataset.rows = rows;
+  grid.style.gridTemplateColumns = tpl(t.c); grid.style.gridTemplateRows = tpl(t.r);
+  const want = []; for (const [dir, a] of [['v', t.c], ['h', t.r]]) { const sum = a.reduce((x, y) => x + y, 0); let at = 0; for (let k = 0; k < a.length - 1; k++) { at += a[k]; want.push([dir, k, at / sum * 100]); } }
+  const have = [...grid.querySelectorAll(':scope > .csplit')]; while (have.length > want.length) have.pop().remove();
+  want.forEach(([dir, k, pct], n) => { let h = have[n]; if (!h) { h = document.createElement('div'); grid.appendChild(h); } h.className = `csplit ${dir}${h.classList.contains('on') ? ' on' : ''}`; h.dataset.k = k; h.title = 'Drag to resize. Double click: all the same size again'; h.style.left = dir === 'v' ? pct + '%' : ''; h.style.top = dir === 'h' ? pct + '%' : ''; });
+}
+document.addEventListener('pointerdown', (e) => {
+  const h = e.target.closest ? e.target.closest('.csplit') : null; if (!h || e.button) return; e.preventDefault();
+  const grid = h.parentElement, v = h.classList.contains('v'), k = Number(h.dataset.k), cols = Number(grid.dataset.cols), rows = Number(grid.dataset.rows);
+  const a = v ? ccTracks(cols, rows).c : ccTracks(cols, rows).r; const box = grid.getBoundingClientRect(), size = v ? box.width : box.height, sum = a.reduce((x, y) => x + y, 0);
+  const before = a.slice(0, k).reduce((x, y) => x + y, 0), pair = a[k] + a[k + 1], min = Math.min(pair / 2, (v ? 150 : 90) / size * sum); // no tile narrower than 150px or lower than 90
+  try { h.setPointerCapture(e.pointerId); } catch (_) {} h.classList.add('on'); document.body.classList.add('splitting');
+  const move = (ev) => { const pos = (v ? ev.clientX - box.left : ev.clientY - box.top) / size * sum; const first = Math.max(min, Math.min(pair - min, pos - before)); a[k] = Math.round(first * 1000) / 1000; a[k + 1] = Math.round((pair - first) * 1000) / 1000; ccSplits(grid, cols, rows); };
+  const up = () => { h.removeEventListener('pointermove', move); h.removeEventListener('pointerup', up); h.removeEventListener('pointercancel', up); h.classList.remove('on'); document.body.classList.remove('splitting'); try { localStorage.setItem('splits', JSON.stringify(SPLIT)); } catch (_) {} requestAnimationFrame(() => { CC.list.forEach(ccFit); const x = ccGet(CC.active); if (x && tab === 'claude') x.term.focus(); }); };
+  h.addEventListener('pointermove', move); h.addEventListener('pointerup', up); h.addEventListener('pointercancel', up);
+});
+document.addEventListener('dblclick', (e) => { const th = e.target.closest ? e.target.closest('.thead') : null; if (th && !e.target.closest('button')) { e.preventDefault(); return ccZoom(th.parentElement.dataset.id); } const h = e.target.closest ? e.target.closest('.csplit') : null; if (!h) return; const grid = h.parentElement; delete SPLIT[`${grid.dataset.cols}x${grid.dataset.rows}`]; try { localStorage.setItem('splits', JSON.stringify(SPLIT)); } catch (_) {} ccLayout(); });
 function ccLayout() {
-  const grid = $('.cgrid'); if (!grid) return; const cover = $('.cover'); const starting = CC.launch || !CC.list.length; grid.hidden = starting; if (starting) { cover.hidden = true; return; } cover.hidden = CC.layout !== 0; if (CC.layout === 0) { CC.list.forEach((x) => { x.tile.hidden = true; }); return drawOverview(); } const n = CC.layout; const i = Math.max(0, CC.list.findIndex((x) => x.id === CC.active)); const page = Math.floor(i / n); let shown = 0;
-  CC.list.forEach((x, k) => { const on = Math.floor(k / n) === page; x.tile.hidden = !on; x.tile.style.order = k; if (on) shown++; x.tile.classList.toggle('on', x.id === CC.active && (n > 1)); });
-  const cols = shown <= 1 ? 1 : n === 2 ? 2 : shown <= 4 ? 2 : 3; grid.style.gridTemplateColumns = `repeat(${cols}, minmax(0, 1fr))`; grid.style.gridTemplateRows = `repeat(${Math.max(1, Math.ceil(shown / cols))}, minmax(0, 1fr))`;
+  const grid = $('.cgrid'); if (!grid) return; const cover = $('.cover'); const starting = CC.launch || !CC.list.length; grid.hidden = starting; if (starting) { cover.hidden = true; return; } cover.hidden = CC.layout !== 0; if (CC.layout === 0) { CC.list.forEach((x) => { x.tile.hidden = true; }); return drawOverview(); } const n = CC.layout; const i = Math.max(0, CC.list.findIndex((x) => x.id === CC.active)); const page = Math.floor(i / n); let shown = 0; if (CC.zoom && (n < 2 || !ccGet(CC.zoom))) CC.zoom = null; const z = CC.zoom; grid.parentElement.classList.toggle('zoomed', !!z); $('#claude').classList.toggle('zoomed', !!z); let side = $('.cside'); if (z && !side) { side = document.createElement('div'); side.className = 'cside'; grid.parentElement.insertBefore(side, grid); } if (side) side.hidden = !z; drawSide();
+  CC.list.forEach((x, k) => { const on = z ? x.id === z : Math.floor(k / n) === page; x.tile.hidden = !on; x.tile.style.order = k; if (on) shown++; x.tile.classList.toggle('on', x.id === CC.active && n > 1 && !z); });
+  const cols = shown <= 1 ? 1 : n === 2 ? 2 : shown <= 4 ? 2 : shown <= 6 ? 3 : shown <= 8 ? 4 : 5; /* 8 and 10 are two rows, of four and of five */ ccSplits(grid, cols, Math.max(1, Math.ceil(shown / cols)));
   requestAnimationFrame(() => CC.list.forEach(ccFit));
 }
-function ccSetLayout(n) { if (n !== 0) CC.back = n; CC.layout = n; try { localStorage.setItem('layout', String(n)); } catch (_) {} ccLayout(); drawDock(); const x = ccGet(CC.active); if (x && tab === 'claude') x.term.focus(); }
-function ccShow(id, focus = true) { const x = ccGet(id); if (!x) return; if (CC.layout === 0) CC.layout = CC.back || 1; CC.active = id; CC.launch = false; x.unseen = false; x.bell = false; x.done = false; drawClaude(); if (focus && tab === 'claude') requestAnimationFrame(() => { ccFit(x); x.term.focus(); }); }
+// Zoom: one session fills the Console and the others wait behind it, as they were. The same key, a double click on a tile's
+// head or its button puts the tiles back. While zoomed, choosing another session (its tab, Alt+number, Ctrl+Tab) zooms that one.
+function ccZoom(id) { const x = ccGet(id || CC.active); if (!x || CC.layout < 2 || CC.launch) return; CC.zoom = CC.zoom === x.id ? null : x.id; CC.active = x.id; x.unseen = false; x.bell = false; x.done = false; drawClaude(); requestAnimationFrame(() => { CC.list.forEach(ccFit); if (tab === 'claude') x.term.focus(); }); }
+function ccSetLayout(n) { CC.zoom = null; if (n !== 0) CC.back = n; CC.layout = n; try { localStorage.setItem('layout', String(n)); } catch (_) {} ccLayout(); drawDock(); const x = ccGet(CC.active); if (x && tab === 'claude') x.term.focus(); }
+function ccShow(id, focus = true) { const x = ccGet(id); if (!x) return; if (CC.layout === 0) CC.layout = CC.back || 1; if (CC.zoom) CC.zoom = id; CC.active = id; CC.launch = false; x.unseen = false; x.bell = false; x.done = false; drawClaude(); if (focus && tab === 'claude') requestAnimationFrame(() => { ccFit(x); x.term.focus(); }); }
 const stateOf = (x) => !x.live ? 'ended' : x.bell ? 'needs' : Date.now() - x.lastOut < 1600 ? 'working' : x.done && x.unseen ? 'finished' : x.unseen ? 'new' : 'idle';
 const STATE_WORD = { ended: 'ended', needs: 'wants you', working: 'working', finished: 'finished', new: 'new output', idle: 'idle' };
-const IC = { pop: '<svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M5 2H2.5A.5.5 0 002 2.5v7a.5.5 0 00.5.5h7a.5.5 0 00.5-.5V7M7 2h3v3M10 2L5.5 6.5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>', leave: '<svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M2 9.5h8M6 2v5.5M3.8 5.5L6 7.7l2.2-2.2" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>', end: '<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 2.5l7 7m0-7l-7 7" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>' };
-function tileHead(x) { const st = stateOf(x); x.head.innerHTML = `${kindMark(x.kind)}<b>${esc(x.label)}</b><span class="w">${esc(x.project)}</span><i class="sd ${st}"></i><span class="w">${STATE_WORD[st]}</span><span class="sp">${x.keeps && x.live ? `<button class="ib" data-cpop="${x.id}" title="Give it a window of its own (Ctrl+Shift+O)">${IC.pop}</button><button class="ib" data-cleave="${x.id}" title="Take it off the screen; it keeps running">${IC.leave}</button>` : ''}<button class="ib x" data-cend="${x.id}" title="${x.live ? 'End this session' : 'Remove'}">${IC.end}</button></span>`; }
+const IC = { zoom: '<svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M7.2 2H10v2.8M4.8 10H2V7.2M10 2L6.9 5.1M2 10l3.1-3.1" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>', unzoom: '<svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M9.8 5H7V2.2M2.2 7H5v2.8M7 5l3-3M5 7l-3 3" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>', pop: '<svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M5 2H2.5A.5.5 0 002 2.5v7a.5.5 0 00.5.5h7a.5.5 0 00.5-.5V7M7 2h3v3M10 2L5.5 6.5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>', leave: '<svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M2 9.5h8M6 2v5.5M3.8 5.5L6 7.7l2.2-2.2" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>', end: '<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 2.5l7 7m0-7l-7 7" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>' };
+function tileHead(x) { const st = stateOf(x); x.head.innerHTML = `${kindMark(x.kind)}<b>${esc(x.label)}</b><span class="w">${esc(x.project)}</span><i class="sd ${st}"></i><span class="w">${STATE_WORD[st]}</span><span class="sp">${CC.zoom === x.id ? `<button class="ib back${CC.wide ? ' set' : ''}" data-cwide aria-pressed="${!!CC.wide}" title="${CC.wide ? 'It has the whole width now. Click to keep its lines as wide as they are in its tile, which keeps what scrolled by as it was' : 'Give it the whole width. Its text is wrapped again, and what scrolled by stays wrapped as it was'}"><span>Full width</span></button><button class="ib back" data-czoom="${x.id}" title="Back to all the tiles (Ctrl+Shift+Z, or double click here)">${IC.unzoom}<span>Back to tiles</span></button>` : CC.layout > 1 && CC.list.length > 1 ? `<button class="ib" data-czoom="${x.id}" title="Zoom: this session alone, until you come back (Ctrl+Shift+Z, or double click here)">${IC.zoom}</button>` : ''}${x.keeps && x.live ? `<button class="ib" data-cpop="${x.id}" title="Give it a window of its own (Ctrl+Shift+O)">${IC.pop}</button><button class="ib" data-cleave="${x.id}" title="Take it off the screen; it keeps running">${IC.leave}</button>` : ''}<button class="ib x" data-cend="${x.id}" title="${x.live ? 'End this session' : 'Remove'}">${IC.end}</button></span>`; }
 // One tab per session: its name (what you asked), what it is doing right now, its project, and a way to end it.
+// While one session is zoomed, the others are a list beside it: what each is doing, and a click (or Alt+number) to have that one instead.
+function drawSide() {
+  const el = $('.cside'); if (!el || !CC.zoom) return;
+  const rows = CC.list.map((x, i) => { const st = stateOf(x); const pk = st === 'ended' ? { now: '' } : peek(x); const doing = st === 'working' ? (pk.now || 'Working…') : st === 'idle' && x.kind !== 'claude' ? (pk.now || 'Idle') : sayState(x, st);
+    return `<div class="srow ${st}${x.id === CC.zoom ? ' on' : ''}" role="button" tabindex="0" data-csel="${x.id}" title="${esc(x.label)}\n${esc(doing)}\n${esc(x.project)} · ${esc(KINDS[x.kind])}"><i class="sd ${st}"></i><span class="tx"><span class="t">${esc(x.label)}</span><span class="n">${esc(doing)} · ${esc(x.project)}</span></span><span class="num">${i < 9 ? i + 1 : ''}</span></div>`; }).join('');
+  const all = `<button class="sback" data-czoom="${CC.zoom}" title="Back to all the tiles, as they were (Ctrl+Shift+Z)">${IC.unzoom}<span>Back to tiles</span></button><div class="shead">Sessions<span>Alt + number</span></div>${rows}`;
+  if (el._h !== all) { el._h = all; el.innerHTML = all; }
+}
 function drawDockTabs() {
+  drawSide();
   const el = $('.cdock .tabs'); if (!el) return; const armed = CC.arm && Date.now() < CC.arm.until ? CC.arm.id : null;
   el.innerHTML = CC.list.map((x, i) => { const st = stateOf(x); const pk = st === 'ended' ? { now: '' } : peek(x); const doing = st === 'working' ? (pk.now || 'Working…') : st === 'idle' && x.kind !== 'claude' ? (pk.now || 'Idle') : sayState(x, st);
     return `<div class="stab ${st} ${x.id === CC.active && !CC.launch && CC.layout !== 0 ? 'on' : ''}${DRAG.on && DRAG.id === x.id ? ' drag' : ''}" role="button" tabindex="0" data-csel="${x.id}" title="${esc(x.label)}${x.asked && x.asked !== x.label ? '\nAsked: ' + esc(x.asked) : ''}\n${esc(doing)}\n${esc(x.project)} · ${esc(KINDS[x.kind])}\nDrag to move it (Ctrl+Shift+PageUp / PageDown)"><span class="num">${i < 9 ? i + 1 : ''}</span>${kindMark(x.kind)}<span class="tx"><span class="t">${esc(x.label)}</span><span class="n"><span class="w">${esc(doing)}</span> · ${esc(x.project)}</span></span><span class="tc ${armed === x.id ? 'sure' : ''}" data-cclose="${x.id}" title="${x.live ? 'End this session (click twice)' : 'Remove'}">${armed === x.id ? 'End?' : '×'}</span></div>`; }).join('') || '<span class="dim" style="padding:6px 4px">No session is open. Start one below.</span>';
@@ -730,7 +802,7 @@ function drawDock() {
     dock.innerHTML = `<div class="tabs"></div><div class="dr"><div class="launch" role="group" aria-label="Start a session">${pickBtn('cproj', ccProj(), 'Start in')}
       <button class="lseg claude" data-cterm="claude" title="New Claude Code session (Ctrl+Shift+N)">${kindMark('claude')}Claude</button>${nat ? '' : `<button class="lseg ubuntu" data-cterm="ubuntu" title="New ${WIN ? 'Ubuntu terminal' : 'shell'} (Ctrl+Shift+U)">${kindMark('ubuntu')}${KINDS.ubuntu}</button>`}${WIN ? `<button class="lseg powershell" data-cterm="powershell" title="New PowerShell terminal (Ctrl+Shift+P)">${kindMark('powershell')}PowerShell</button>` : ''}
       ${CC.list.length ? `<button class="lseg more" data-claunch title="${CC.launch ? 'Back to the sessions (Esc)' : 'Start with a message, resume, or reopen a running session (Ctrl+Shift+K)'}">${CC.launch ? 'Back to the sessions' : 'More…'}</button>` : ''}</div>
-    <span class="gap dim">Show</span><span class="lay" role="group" aria-label="How many sessions to show at once" title="All at a glance (Ctrl+Shift+A), or sessions side by side (Ctrl+Shift+L)"><button data-clay="0" aria-pressed="${CC.layout === 0}">All</button>${[1, 2, 4, 6].map((n) => `<button data-clay="${n}" aria-pressed="${CC.layout === n}">${n}</button>`).join('')}</span></div>`;
+    <span class="gap dim">Show</span><span class="lay" role="group" aria-label="How many sessions to show at once" title="All at a glance (Ctrl+Shift+A), or sessions side by side (Ctrl+Shift+L)"><button data-clay="0" aria-pressed="${CC.layout === 0}">All</button>${[1, 2, 4, 6, 8, 10].map((n) => `<button data-clay="${n}" aria-pressed="${CC.layout === n}">${n}</button>`).join('')}</span></div>`;
   }
   drawDockTabs(); CC.list.forEach(tileHead); CC.sig = CC.list.map((x) => x.id + stateOf(x)).join('|') + CC.active + CC.layout + CC.launch;
 }
@@ -783,7 +855,7 @@ function drawLauncher() {
     ${PROJ.names.length > 1 ? `<h2>${projOrder().favs.length ? 'One click, your favourites' : 'One click, any project'}</h2><div class="matrix">${(projOrder().favs.length ? projOrder().favs : projOrder().rest.slice(0, 8)).map((i) => [PROJ.names[i], i]).map(([n, i]) => `<span class="n"><button class="star${isFav(i) ? ' on' : ''}" data-fav="${i}" title="${isFav(i) ? 'Take it off your favourites' : 'Make it a favourite: it stays in this list and comes first in every project picker'}" aria-label="${isFav(i) ? 'Take ' + esc(n) + ' off your favourites' : 'Make ' + esc(n) + ' a favourite'}" aria-pressed="${isFav(i)}">${isFav(i) ? '★' : '☆'}</button>${esc(n)}</span><button class="act" data-cterm="claude" data-p="${i}">${kindMark('claude')}Claude</button>${PROJ.native && PROJ.native[i] ? '<span></span>' : `<button class="act" data-cterm="ubuntu" data-p="${i}">${kindMark('ubuntu')}${KINDS.ubuntu}</button>`}${WIN ? `<button class="act" data-cterm="powershell" data-p="${i}">${kindMark('powershell')}PowerShell</button>` : '<span></span>'}`).join('')}</div>${projOrder().rest.length > (projOrder().favs.length ? 0 : 8) ? `<div class="row" style="margin-top:8px"><select class="in" id="favadd" aria-label="Add a favourite"><option value="">${projOrder().favs.length ? 'Add a favourite…' : 'Star another project…'}</option>${projOrder().rest.map((i) => `<option value="${i}">${esc(PROJ.names[i])}</option>`).join('')}</select><span class="dim">Favourites stay in this list and come first in every project picker.</span></div>` : ''}` : ''}</div>
     <div class="col">${away.length ? `<h2>Still running, not on screen${away.length > 1 ? ` <button data-cattall style="background:none;border:0;color:var(--accent);font:inherit;cursor:pointer;margin-left:8px">open all ${away.length}</button>` : ''}</h2>${away.map((r) => `<div class="sess" role="button" tabindex="0" data-catt="${esc(r.name)}" data-kind="${esc(r.kind)}" data-label="${esc(r.label)}" data-path="${esc(r.path)}" title="Open it again, scroll-back and all">${kindMark(r.kind)}<span><span class="t">${esc(r.label || r.name)}</span><span class="s">${esc(r.path.split('/').pop())} · started ${sinceWord(r.created)}${r.attached ? ' · open in another window' : ''}</span></span><span class="x" data-ckill="${esc(r.name)}" title="End this session">×</span></div>`).join('')}` : ''}
     ${old.length ? `<h2>Resume an earlier conversation in ${esc(pn)}</h2>${old.map((s2) => `<button class="old" data-cres="${esc(s2.id)}" title="Resume this conversation"><span class="t">${esc(s2.ask)}</span><span class="s">${esc(when(s2.up))}</span></button>`).join('')}` : ''}
-    <h2>Keys</h2><div class="keys"><span><kbd>Alt</kbd> <kbd>1</kbd>…<kbd>9</kbd>, <kbd>Ctrl</kbd> <kbd>Tab</kbd></span><span>switch session</span><span><kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>N</kbd> / <kbd>U</kbd>${WIN ? ' / <kbd>P</kbd>' : ''}</span><span>new Claude, ${WIN ? 'Ubuntu, PowerShell' : 'shell'}</span><span><kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>A</kbd> / <kbd>L</kbd></span><span>all at a glance, side by side</span><span><kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>O</kbd></span><span>the session in its own window</span><span>Highlight text</span><span>copies it</span><span><kbd>Ctrl</kbd> <kbd>V</kbd> or right click</span><span>paste</span></div>
+    <h2>Keys</h2><div class="keys"><span><kbd>Alt</kbd> <kbd>1</kbd>…<kbd>9</kbd>, <kbd>Ctrl</kbd> <kbd>Tab</kbd></span><span>switch session</span><span><kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>N</kbd> / <kbd>U</kbd>${WIN ? ' / <kbd>P</kbd>' : ''}</span><span>new Claude, ${WIN ? 'Ubuntu, PowerShell' : 'shell'}</span><span><kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>A</kbd> / <kbd>L</kbd></span><span>all at a glance, side by side</span><span><kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>Z</kbd></span><span>zoom into one session, and back</span><span><kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>O</kbd></span><span>the session in its own window</span><span>Highlight text</span><span>copies it</span><span><kbd>Ctrl</kbd> <kbd>V</kbd> or right click</span><span>paste</span></div>
     <p style="margin-top:14px;font-size:12.5px">${nat ? 'In a project that runs on Windows itself, sessions end with Maestro.' : WIN ? 'Claude and Ubuntu sessions keep running when Maestro closes and come back when it starts. PowerShell ends with Maestro.' : 'Sessions keep running when Maestro closes and come back when it starts (they live in tmux).'}</p></div>`;
   const ta = $('#cprompt'); if (ta && keep) ta.value = keep;
 }
@@ -878,7 +950,7 @@ async function ccAdopt() {
 }
 setInterval(ccAdopt, 10000);
 async function ccRestore() { if (CC.restored) return; CC.restored = true; await ccRefresh(); let order = []; try { order = JSON.parse(localStorage.getItem('order') || '[]'); } catch (_) {} const slot = (r) => { const i = order.indexOf(r.name); return i < 0 ? 1e9 : i; };
-  const back = (CC.running || []).filter((r) => !r.attached).sort((a, b) => slot(a) - slot(b)).slice(0, 9); for (const r of back) await ccStart(r.kind === 'claude' ? 'claude' : 'ubuntu', { mode: 'attach', name: r.name, label: r.label || r.name, project: r.path.split('/').pop(), quiet: true }); if (back.length) say(`${back.length} session${back.length === 1 ? ' is' : 's are'} still running: see Console`, 'ok'); }
+  const back = (CC.running || []).filter((r) => !r.attached).sort((a, b) => slot(a) - slot(b)).slice(0, 12); for (const r of back) await ccStart(kindOf(r.kind), { mode: 'attach', name: r.name, label: r.label || r.name, project: r.path.split('/').pop(), quiet: true }); if (back.length) say(`${back.length} session${back.length === 1 ? ' is' : 's are'} still running: see Console`, 'ok'); }
 function popView(k) { const name = k === 'projects' ? 'Projects' : tabName(k); invoke('pop_view', { tab: k, title: `${name} · ${D.project.name}` }).then(() => say(`${name} opened in its own window`, 'ok')).catch((e) => say(String(e), 'bad')); }
 function actions() {
   const A = [];
@@ -1371,6 +1443,8 @@ document.addEventListener('click', (e) => {
   if (t.closest('[data-catt]')) { const b = t.closest('[data-catt]'); return ccStart(kindOf(b.dataset.kind), { mode: 'attach', name: b.dataset.catt, label: b.dataset.label || b.dataset.catt, project: (b.dataset.path || '').split('/').pop() }); }
   if (t.closest('[data-agent]')) { const id = t.closest('[data-agent]').dataset.agent; setTab('claude'); return ccShow(id); }
   if (t.closest('[data-csel]')) return ccShow(t.closest('[data-csel]').dataset.csel);
+  if (t.closest('[data-cwide]')) { e.stopPropagation(); CC.wide = !CC.wide; try { localStorage.setItem('zoomwide', CC.wide ? '1' : ''); } catch (_) {} drawDock(); return requestAnimationFrame(() => { CC.list.forEach(ccFit); const x = ccGet(CC.active); if (x) x.term.focus(); }); }
+  if (t.closest('[data-czoom]')) { e.stopPropagation(); return ccZoom(t.closest('[data-czoom]').dataset.czoom); }
   if (t.closest('[data-clay]')) return ccSetLayout(Number(t.closest('[data-clay]').dataset.clay));
   if (t.closest('[data-claunch-close]')) return ccLauncher(false);
   if (t.closest('[data-claunch]')) return ccLauncher(!CC.launch);
